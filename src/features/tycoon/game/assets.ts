@@ -32,8 +32,8 @@ const BASE = '/assets'
 
 export type Side = 'L' | 'R'
 
-/** Which mirrored variant faces the camera on each wing. */
-export const SIDE_BY_ARM: Record<ArmId, Side> = { 0: 'R', 1: 'L' }
+/** Which mirrored variant faces the camera on each wing: the shop fronts look into the lot. */
+export const SIDE_BY_ARM: Record<ArmId, Side> = { 0: 'L', 1: 'R' }
 
 export function shopTexture(type: ShopTypeId, level: Level, side: Side) {
   return `shop-${type}-${level}-${side}`
@@ -43,12 +43,66 @@ export function shadowTexture(type: ShopTypeId, level: Level, side: Side) {
   return `shadow-${type}-${level}-${side}`
 }
 
-// Offsets measured from the PNG alpha channels (see .tmp probes): every shop sprite is
-// exported with the ground line some pixels above the canvas bottom, and every shadow is
-// a cell-sized blob sitting off the canvas centre. Both are constant per level, so the
-// scene can land them exactly on the footprint instead of eyeballing a magic number.
-/** Pixels of transparent canvas below the ground line of a shop sprite. */
-export const SHOP_BASE_PAD: Record<Level, number> = { 1: 19, 2: 18, 3: 13 }
+// Offsets measured from the PNG alpha channels: every shop sprite ends in the front vertex
+// of the little plot diamond the artist drew under the building, and every shadow is a
+// cell-sized blob sitting off the canvas centre. Landing those measured points on the
+// footprint keeps buildings on the brick pads instead of eyeballing a magic number.
+/**
+ * Ground vertex of one shop sprite: [dx from the canvas centre, dy above the canvas bottom].
+ * The left variant is the exact mirror of the right one, so its dx only flips sign.
+ */
+const SPRITE_ANCHOR: Record<Level, Record<string, [number, number]>> = {
+  1: {
+    minimarket: [4, 14],
+    coffee: [-1, 19],
+    barber: [-1, 19],
+    books: [-1, 19],
+    flower: [-1, 19],
+    icecream: [-1, 19],
+    pizza: [-1, 19],
+    ramen: [-1, 19],
+    sushi: [-1, 19],
+    game: [-1, 19],
+    toys: [-1, 19],
+    gold: [-2, 19],
+    bank: [1, 15],
+  },
+  2: {
+    minimarket: [2, 13],
+    coffee: [0, 18],
+    barber: [0, 18],
+    books: [0, 18],
+    flower: [0, 18],
+    icecream: [-3.5, 18],
+    pizza: [0, 18],
+    ramen: [0, 18],
+    sushi: [5, 19],
+    game: [0, 18],
+    toys: [0, 18],
+    gold: [-1, 18],
+    bank: [2, 14],
+  },
+  3: {
+    minimarket: [-5, 9],
+    coffee: [-10, 13],
+    barber: [-10, 13],
+    books: [-10, 13],
+    flower: [-10, 13],
+    icecream: [-10, 13],
+    pizza: [-10, 13],
+    ramen: [-10, 13],
+    sushi: [-6.5, 15],
+    game: [-10, 13],
+    toys: [-10, 13],
+    gold: [-11, 13],
+    bank: [-6, 10],
+  },
+}
+
+export function spriteAnchor(type: ShopTypeId, level: Level, side: Side) {
+  const row = SPRITE_ANCHOR[level][ART[type]] ?? [0, 18]
+  return { dx: side === 'R' ? row[0] : -row[0], dy: row[1] }
+}
 
 /** Shadow blob centre relative to its canvas: dx from centre, dy up from the bottom. */
 export const SHADOW_ANCHOR: Record<Level, { dx: number; dy: number }> = {

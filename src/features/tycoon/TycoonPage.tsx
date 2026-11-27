@@ -1,29 +1,40 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { ART, PLACEHOLDER_TINT } from './game/assets'
 import { PhaserGame } from './game/PhaserGame'
 import { SHOP_BY_ID } from './economy/catalog'
 import { actions, useTycoonStore } from './tycoon.store'
-import { percent, rupiah, timescaleLabel, slotLabel } from './tycoon.mapper'
-import type { ArmId, Building, ShopTypeId, Timescale } from './tycoon.types'
+import { rupiah, timescaleLabel, slotLabel } from './tycoon.mapper'
+import { ICONS } from './ui/icons'
+import type { ArmId, Building, Level, ShopTypeId, Timescale } from './tycoon.types'
 import '../../styles/tycoon.css'
 
 const rp = rupiah
-const THUMB = (type: ShopTypeId, level = 1) => (`/assets/shops/lv${level}/${ART[type]}_R.png`)
-const SCALES: Timescale[] = [0, 0.5, 1, 2]
+const THUMB = (type: ShopTypeId, level: Level = 1) => `/assets/shops/lv${level}/${ART[type]}_R.png`
+/** Placeholder art (the electronic store reuses the arcade sprite) is tinted so it reads as new. */
+const THUMB_TINT = (type: ShopTypeId) =>
+  PLACEHOLDER_TINT[type] ? { filter: 'hue-rotate(200deg) saturate(1.5)' } : undefined
+const SPEEDS: Timescale[] = [1, 2, 0.5]
+type Panel = 'shop' | 'land' | null
 
 export function TycoonPage() {
   const snapshot = useTycoonStore()
   const [buildType, setBuildType] = useState<ShopTypeId | null>(null)
-  const [tab, setTab] = useState<'shops' | 'detail'>('shops')
+  const [panel, setPanel] = useState<Panel>(null)
+  const [speed, setSpeed] = useState<Timescale>(1)
 
-  const pickShop = (id: ShopTypeId) => setBuildType((current) => (current === id ? null : id))
+  const paused = snapshot.timescale === 0
+  const selected = snapshot.buildings.find((building) => building.id === snapshot.selectedId) ?? null
+  const mergeMode = snapshot.mergeFrom !== null
+
+  const pickShop = (id: ShopTypeId) => {
+    setBuildType((current) => (current === id ? null : id))
+    setPanel(null)
+  }
 
   const handleCell = useCallback(
     (cell: { arm: ArmId; slot: number }) => {
-      if (!buildType) {
-        actions.select(null)
-        return
-      }
+      if (!buildType) return
       actions.build(buildType, cell.arm, cell.slot)
     },
     [buildType],
@@ -35,190 +46,174 @@ export function TycoonPage() {
       actions.merge(id)
       return
     }
-    actions.select(state.selectedId === id ? null : id)
+    // Opening the info sheet ends any pending placement, so the two hints never compete.
+    setBuildType(null)
+    actions.select(id)
   }, [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setBuildType(null)
-        actions.cancelMerge()
-        actions.select(null)
-      }
+      if (event.key !== 'Escape') return
+      // The building sheet stays until its own close button is pressed.
+      setPanel(null)
+      setBuildType(null)
+      actions.cancelMerge()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const selected = snapshot.buildings.find((building) => building.id === snapshot.selectedId) ?? null
-  const mergeMode = snapshot.mergeFrom !== null
-  const progress = Math.min(1, snapshot.progress)
+  const cycleSpeed = () => {
+    const next = speed === 1 ? 2 : speed === 2 ? 0.5 : 1
+    setSpeed(next)
+    // Choosing a speed while paused only remembers it; play stays paused until resumed.
+    actions.setTimescale(paused ? 0 : next)
+  }
 
   return (
-    <main className="tg">
-      <header className="tg-top">
-        <div className="tg-brand">
-          <span className="tg-brand__mark">RT</span>
-          <div>
-            <strong>Rally Tycoon</strong>
-            <small>Pulau {snapshot.plotTier} · {snapshot.armCells} petak/sayap</small>
-          </div>
-        </div>
-
-        <div className="tg-stats">
-          <Stat label="Uang" value={rp(snapshot.money)} tone="gold" />
-          <Stat label="Pelanggan" value={String(snapshot.arrived)} tone="cream" />
-          <Stat label="Terlayani" value={String(snapshot.served)} tone="green" />
-          <Stat label="Parkir" value={`${snapshot.parking}/${snapshot.capacity}`} tone="sky" />
-          <Stat label="Jenis" value={`${snapshot.types}/14`} tone="rust" />
-        </div>
-
-        <div className="tg-meter">
-          <div className="tg-meter__head">
-            <span>Potensi pulau</span>
-            <b>{percent(progress)}</b>
-          </div>
-          <div className="tg-meter__bar">
-            <i style={{ width: `${Math.max(1.5, progress * 100)}%` }} />
-          </div>
-          <small>{rp(snapshot.total)} / {rp(370_000)} per pelanggan</small>
-        </div>
-      </header>
-
-      <div className="tg-body">
-        <aside className="tg-rail tg-rail--shops">
-          <div className="tg-rail__head">
-            <h2>Toko</h2>
-            <span>{snapshot.cellsUsed}/{snapshot.cellsTotal} petak</span>
-          </div>
-          <div className="tg-shops">
-            {snapshot.shops.map((shop) => (
-              <button
-                key={shop.id}
-                type="button"
-                onClick={() => pickShop(shop.id)}
-                className={[
-                  'tg-shop',
-                  buildType === shop.id ? 'is-on' : '',
-                  shop.locked ? 'is-locked' : '',
-                  shop.cells >= shop.maxCells ? 'is-full' : '',
-                ].join(' ')}
-                title={shop.locked ? `Terbuka di ${shop.unlock} pelanggan` : shop.name}
-              >
-                <img
-                  src={THUMB(shop.id)}
-                  alt=""
-                  style={PLACEHOLDER_TINT[shop.id] ? { filter: 'hue-rotate(200deg) saturate(1.5)' } : undefined}
-                />
-                <span className="tg-shop__text">
-                  <strong>{shop.name}</strong>
-                  <small>{rp(shop.buy)}</small>
-                  {shop.locked ? (
-                    <span className="tg-shop__bar">
-                      <i style={{ width: `${shop.unlockProgress * 100}%` }} />
-                    </span>
-                  ) : (
-                    <span className="tg-pips">
-                      {[0, 1, 2, 3].map((index) => (
-                        <i key={index} className={index < shop.cells ? 'is-on' : ''} />
-                      ))}
-                    </span>
-                  )}
-                </span>
-                {shop.locked && <em>{shop.unlock}</em>}
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        <section className="tg-board">
-          <PhaserGame buildType={buildType} onCell={handleCell} onBuilding={handleBuilding} />
-
-          <div className="tg-toasts">
-            {snapshot.toasts.map((toast) => (
-              <p key={toast.id} className={`tg-toast tg-toast--${toast.kind}`}>{toast.text}</p>
-            ))}
-          </div>
-
-          {buildType && (
-            <div className="tg-hint">
-              <b>{SHOP_BY_ID[buildType].name}</b> — klik petak kosong untuk membangun
-              <button type="button" onClick={() => setBuildType(null)}>Batal</button>
-            </div>
-          )}
-          {mergeMode && (
-            <div className="tg-hint tg-hint--merge">
-              <b>Merge</b> — klik Lv2 {SHOP_BY_ID[snapshot.buildings.find((b) => b.id === snapshot.mergeFrom)?.type ?? 'minimarket'].name} lainnya
-              <button type="button" onClick={() => actions.cancelMerge()}>Batal</button>
-            </div>
-          )}
-        </section>
-
-        <aside className="tg-rail tg-rail--side">
-          <div className="tg-tabs">
-            <button type="button" className={tab === 'shops' ? 'is-on' : ''} onClick={() => setTab('shops')}>
-              Detail
-            </button>
-            <button type="button" className={tab === 'detail' ? 'is-on' : ''} onClick={() => setTab('detail')}>
-              Antrean
-            </button>
-          </div>
-
-          {tab === 'shops' ? (
-            selected ? (
-              <Inspector building={selected} mergeMode={mergeMode} />
-            ) : (
-              <p className="tg-empty">Klik bangunan di peta untuk melihat detail, atau pilih toko di kiri lalu klik petak kosong.</p>
-            )
-          ) : (
-            <div className="tg-queue">
-              <h3>Pelanggan berikutnya</h3>
-              <div className="tg-chips">
-                {snapshot.nextCards.map((card, index) => (
-                  <span key={`${card.id}-${index}`} className="tg-chip">
-                    <i style={{ background: `#${card.tint.toString(16).padStart(6, '0')}` }} />
-                    {card.name}
-                  </span>
-                ))}
-              </div>
-              <p className="tg-note">
-                Deck 900 kartu dibagi rata; kartu langka tidak pernah menumpuk. Kartu menentukan
-                pengali bayaran di kasir.
-              </p>
-            </div>
-          )}
-
-          <div className="tg-scale">
-            <h3>Waktu</h3>
-            <div className="tg-scale__row">
-              {SCALES.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={snapshot.timescale === value ? 'is-on' : ''}
-                  onClick={() => actions.setTimescale(value)}
-                >
-                  {value === 0 ? 'II' : timescaleLabel(value)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <PlotCard />
-
-          <p className="tg-rules">
-            4 petak per jenis · Lv2 di 50 pelanggan · Lv3 = merge 2 Lv2 gratis · jual kembali 75%
-          </p>
-        </aside>
+    <main className="ty" style={{ '--panel': `url(${ICONS.panel})` } as CSSProperties}>
+      <div className="ty-stage">
+        <PhaserGame buildType={buildType} onCell={handleCell} onBuilding={handleBuilding} />
       </div>
+
+      <div className="ty-bars">
+        <Bar icon="money" value={rp(snapshot.money)} label="Uang" />
+        <Bar icon="served" value={String(snapshot.served)} label="Terlayani" />
+        <Bar icon="parking" value={`${snapshot.parking}/${snapshot.capacity}`} label="Parkir" />
+      </div>
+
+      <div className="ty-clock">
+        <button
+          type="button"
+          className="ty-icon-btn"
+          onClick={() => actions.setTimescale(paused ? speed : 0)}
+          aria-label={paused ? 'Lanjutkan waktu' : 'Jeda waktu'}
+          title={paused ? 'Lanjutkan' : 'Jeda'}
+        >
+          <img src={paused ? ICONS.play : ICONS.pause} alt="" />
+        </button>
+        <button
+          type="button"
+          className={`ty-icon-btn ty-icon-btn--speed ${paused ? 'is-paused' : ''}`}
+          onClick={cycleSpeed}
+          aria-label={`Kecepatan ${timescaleLabel(paused ? speed : snapshot.timescale)}`}
+          title="Kecepatan waktu"
+        >
+          <img src={ICONS.speed} alt="" />
+          <b>{timescaleLabel(paused ? speed : snapshot.timescale)}</b>
+        </button>
+      </div>
+
+      <div className="ty-toasts">
+        {snapshot.toasts.map((toast) => (
+          <p key={toast.id} className={`ty-toast ty-toast--${toast.kind}`}>{toast.text}</p>
+        ))}
+      </div>
+
+      {buildType && (
+        <div className="ty-hint">
+          <img src={THUMB(buildType)} alt="" style={THUMB_TINT(buildType)} />
+          <span><b>{SHOP_BY_ID[buildType].name}</b> — klik petak batu kosong</span>
+          <button type="button" onClick={() => setBuildType(null)} aria-label="Batal">
+            <img src={ICONS.close} alt="" />
+          </button>
+        </div>
+      )}
+      {mergeMode && (
+        <div className="ty-hint ty-hint--merge">
+          <span>
+            <b>Merge</b> — klik Lv2{' '}
+            {SHOP_BY_ID[snapshot.buildings.find((b) => b.id === snapshot.mergeFrom)?.type ?? 'minimarket'].name}{' '}
+            lainnya
+          </span>
+          <button type="button" onClick={() => actions.cancelMerge()} aria-label="Batal">
+            <img src={ICONS.close} alt="" />
+          </button>
+        </div>
+      )}
+
+      <div className="ty-dock">
+        <button type="button" className="ty-act" onClick={() => setPanel('land')}>
+          <img src={ICONS.land} alt="" />
+          <span>Lahan</span>
+        </button>
+        <button type="button" className="ty-act ty-act--shop" onClick={() => setPanel('shop')}>
+          <img src={ICONS.shop} alt="" />
+          <span>Shop</span>
+        </button>
+      </div>
+
+      <div className={`ty-veil ${panel ? 'is-on' : ''}`} onClick={() => setPanel(null)} />
+
+      <aside className={`ty-drawer ${panel === 'shop' ? 'is-on' : ''}`} aria-hidden={panel !== 'shop'}>
+        <header className="ty-drawer__head">
+          <div>
+            <h2>Toko</h2>
+            <small>{snapshot.cellsUsed}/{snapshot.cellsTotal} petak terpakai</small>
+          </div>
+          <button type="button" className="ty-close" onClick={() => setPanel(null)} aria-label="Tutup">
+            <img src={ICONS.close} alt="" />
+          </button>
+        </header>
+        <div className="ty-drawer__list">
+          {snapshot.shops.map((shop) => (
+            <button
+              key={shop.id}
+              type="button"
+              onClick={() => pickShop(shop.id)}
+              className={[
+                'ty-shop',
+                buildType === shop.id ? 'is-on' : '',
+                shop.locked ? 'is-locked' : '',
+                shop.cells >= shop.maxCells ? 'is-full' : '',
+              ].join(' ')}
+              title={shop.locked ? `Terbuka di ${shop.unlock} pelanggan` : shop.name}
+            >
+              <img src={THUMB(shop.id)} alt="" style={THUMB_TINT(shop.id)} />
+              <span className="ty-shop__text">
+                <strong>{shop.name}</strong>
+                <small>{shop.locked ? `${shop.unlock} pelanggan` : rp(shop.buy)}</small>
+                {shop.locked ? (
+                  <span className="ty-shop__bar">
+                    <i style={{ width: `${shop.unlockProgress * 100}%` }} />
+                  </span>
+                ) : (
+                  <span className="ty-pips">
+                    {[0, 1, 2, 3].map((index) => (
+                      <i key={index} className={index < shop.cells ? 'is-on' : ''} />
+                    ))}
+                  </span>
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      <div className={`ty-modal ${panel === 'land' ? 'is-on' : ''}`} aria-hidden={panel !== 'land'}>
+        <header className="ty-modal__head">
+          <div className="ty-modal__title">
+            <img src={ICONS.land} alt="" />
+            <h2>Lahan</h2>
+          </div>
+          <button type="button" className="ty-close" onClick={() => setPanel(null)} aria-label="Tutup">
+            <img src={ICONS.close} alt="" />
+          </button>
+        </header>
+        <PlotCard />
+      </div>
+
+      <section className={`ty-sheet ${selected ? 'is-on' : ''}`} aria-hidden={!selected}>
+        {selected && <Inspector building={selected} mergeMode={mergeMode} />}
+      </section>
     </main>
   )
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
+function Bar({ icon, value, label }: { icon: 'money' | 'served' | 'parking'; value: string; label: string }) {
   return (
-    <div className={`tg-stat tg-stat--${tone}`}>
-      <span>{label}</span>
+    <div className={`ty-bar ty-bar--${icon}`} aria-label={`${label}: ${value}`}>
+      <img src={ICONS[icon]} alt="" />
       <strong>{value}</strong>
     </div>
   )
@@ -233,52 +228,50 @@ function Inspector({ building, mergeMode }: { building: Building; mergeMode: boo
   const upGate = served >= 50
 
   return (
-    <div className="tg-inspector">
-      <div className="tg-inspector__head">
-        <img
-          src={THUMB(building.type, building.level)}
-          alt=""
-          style={PLACEHOLDER_TINT[building.type] ? { filter: 'hue-rotate(200deg) saturate(1.5)' } : undefined}
-        />
-        <div>
-          <h3>{shop.name}</h3>
+    <div className="ty-card">
+      <header className="ty-card__head">
+        <img className="ty-card__art" src={THUMB(building.type, building.level)} alt="" style={THUMB_TINT(building.type)} />
+        <div className="ty-card__title">
+          <h2>{shop.name}</h2>
           <p>Lv{building.level} · {slotLabel(building.arm, building.slot)}</p>
         </div>
-      </div>
+        <button type="button" className="ty-close" onClick={() => actions.select(null)} aria-label="Tutup">
+          <img src={ICONS.close} alt="" />
+        </button>
+      </header>
 
-      <dl className="tg-facts">
+      <dl className="ty-facts">
         <div><dt>Bayar / pelanggan</dt><dd>{rp(shop.income[building.level - 1])}</dd></div>
         <div><dt>Tangkapan</dt><dd>{Math.round((view?.capture[building.level - 1] ?? 0) * 100)}%</dd></div>
         <div><dt>Efektif</dt><dd>{rp(view?.effective[building.level - 1] ?? 0)}</dd></div>
         <div><dt>Terlayani</dt><dd>{served}{building.level === 1 ? ' / 50' : ''}</dd></div>
       </dl>
 
-      {building.level === 1 && (
-        <button
-          type="button"
-          className="tg-btn"
-          disabled={!upGate || snapshot.money < shop.upgrade}
-          onClick={() => actions.upgrade(building.id)}
-        >
-          {upGate ? `Naik ke Lv2 · ${rp(shop.upgrade)}` : `Butuh ${50 - served} pelanggan lagi`}
+      <div className="ty-card__actions">
+        {building.level === 1 && (
+          <button
+            type="button"
+            className="ty-cta"
+            disabled={!upGate || snapshot.money < shop.upgrade}
+            onClick={() => actions.upgrade(building.id)}
+          >
+            {upGate ? `Naik ke Lv2 · ${rp(shop.upgrade)}` : `Butuh ${50 - served} pelanggan lagi`}
+          </button>
+        )}
+        {building.level === 2 && (
+          <button
+            type="button"
+            className={`ty-cta ${isMerging ? 'is-on' : ''}`}
+            onClick={() => (isMerging ? actions.cancelMerge() : actions.startMerge(building.id))}
+          >
+            {isMerging ? 'Pilih Lv2 lainnya…' : mergeMode ? 'Lanjutkan merge' : 'Merge jadi Lv3 · gratis'}
+          </button>
+        )}
+        {building.level === 3 && <p className="ty-note">Level maksimum — 2 petak terpakai.</p>}
+        <button type="button" className="ty-cta ty-cta--ghost" onClick={() => actions.sell(building.id)}>
+          Jual · +{rp((shop.buy + (building.level >= 2 ? shop.upgrade : 0)) * 0.75)}
         </button>
-      )}
-
-      {building.level === 2 && (
-        <button
-          type="button"
-          className={`tg-btn ${isMerging ? 'is-on' : ''}`}
-          onClick={() => (isMerging ? actions.cancelMerge() : actions.startMerge(building.id))}
-        >
-          {isMerging ? 'Pilih Lv2 lainnya…' : mergeMode ? 'Lanjutkan merge' : 'Merge jadi Lv3 · gratis'}
-        </button>
-      )}
-
-      {building.level === 3 && <p className="tg-note tg-note--good">Level maksimum — 2 petak terpakai.</p>}
-
-      <button type="button" className="tg-btn tg-btn--ghost" onClick={() => actions.sell(building.id)}>
-        Jual · +{rp((shop.buy + (building.level >= 2 ? shop.upgrade : 0)) * 0.75)}
-      </button>
+      </div>
     </div>
   )
 }
@@ -287,20 +280,29 @@ function PlotCard() {
   const snapshot = useTycoonStore()
   const next = snapshot.plotTier < 3 ? snapshot.plotTier + 1 : null
   return (
-    <div className="tg-plot">
-      <h3>Lahan</h3>
-      <p>Tier {snapshot.plotTier} · {snapshot.armCells * 2} petak · parkir {snapshot.capacity}</p>
-      {next && (
-        <button
-          type="button"
-          className="tg-btn"
-          disabled={!snapshot.canUpgradePlot}
-          onClick={() => actions.upgradePlot()}
-        >
-          {snapshot.served < snapshot.plotGate
-            ? `Butuh ${snapshot.plotGate - snapshot.served} terlayani lagi`
-            : `Buka tier ${next} · ${rp(snapshot.plotCost)}`}
-        </button>
+    <div className="ty-plot">
+      <p>
+        Tier {snapshot.plotTier} · {snapshot.armCells * 2} petak · parkir {snapshot.capacity}
+      </p>
+      {next ? (
+        <>
+          <p className="ty-note">
+            Tier {next}: {snapshot.armCells * 2 + 2} petak, parkir {snapshot.capacity + 60}.
+            {' '}Butuh {snapshot.plotGate} pelanggan terlayani.
+          </p>
+          <button
+            type="button"
+            className="ty-cta"
+            disabled={!snapshot.canUpgradePlot}
+            onClick={() => actions.upgradePlot()}
+          >
+            {snapshot.served < snapshot.plotGate
+              ? `Butuh ${snapshot.plotGate - snapshot.served} terlayani lagi`
+              : `Buka tier ${next} · ${rp(snapshot.plotCost)}`}
+          </button>
+        </>
+      ) : (
+        <p className="ty-note">Lahan sudah maksimum.</p>
       )}
     </div>
   )

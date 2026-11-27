@@ -3,16 +3,19 @@ import {
   CUSTOMER_TEXTURE,
   PLACEHOLDER_TINT,
   SHADOW_ANCHOR,
-  SHOP_BASE_PAD,
   SIDE_BY_ARM,
   assetList,
   groundTexture,
   shadowTexture,
   shopTexture,
+  spriteAnchor,
 } from './assets'
 import {
+  CELL_H,
+  CELL_W,
   HALF_H,
   HALF_W,
+  apexPoint,
   basePoint,
   canPlace,
   cellDiamond,
@@ -43,13 +46,16 @@ export class TycoonScene extends Phaser.Scene {
   private bridge: SceneBridge | null = null
   private ground: Phaser.GameObjects.Image | null = null
   private markers: Phaser.GameObjects.Graphics | null = null
-  private buildingLayer: Phaser.GameObjects.Container | null = null
+  /** Selection ring drawn above the shops, so it is never hidden behind the building. */
+  private selection: Phaser.GameObjects.Graphics | null = null
+  private buildings: Phaser.GameObjects.Image[] = []
   private popupLayer: Phaser.GameObjects.Container | null = null
   private walkers = new Map<number, Phaser.GameObjects.Image>()
   private popups = new Map<number, Phaser.GameObjects.Text>()
   private lastRevision = -1
   private lastTier = 0
   private hover: { arm: ArmId; slot: number } | null = null
+  private pickedBuilding = false
 
   constructor() {
     super('tycoon')
@@ -70,7 +76,7 @@ export class TycoonScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(0x1b2733)
     this.markers = this.add.graphics().setDepth(1)
-    this.buildingLayer = this.add.container(0, 0)
+    this.selection = this.add.graphics().setDepth(2950)
     this.popupLayer = this.add.container(0, 0).setDepth(4000)
 
     this.cameras.main.setRoundPixels(true)
@@ -108,18 +114,27 @@ export class TycoonScene extends Phaser.Scene {
   private fitCamera() {
     const engine = this.engine
     if (!engine || !this.ground) return
-    const size = groundSize(this.armCells)
     const cam = this.cameras.main
-    const fit = Math.min(cam.width / (size.w * 1.04), cam.height / (size.h * 1.04))
-    const zoom = fit >= 2 ? 2 : fit >= 1.5 ? 1.5 : fit >= 1 ? 1 : Math.max(0.55, fit)
+    // The ground canvas carries transparent padding, so fit the island's diamond itself:
+    // (armCells + 1) cells across and down. Whole-number zoom keeps the pixel art crisp,
+    // and the island fills the screen instead of floating in the middle of it.
+    const cells = this.armCells + 1
+    const artW = cells * CELL_W
+    const artH = cells * CELL_H
+    const fit = Math.min(cam.width / artW, cam.height / artH) * 0.92
+    // Small screens get a fractional zoom so the island still fills the width; big screens
+    // keep whole-number steps, which renders the pixel art without uneven pixels.
+    const zoom = fit >= 2 ? Math.min(4, Math.floor(fit)) : fit
     cam.setZoom(zoom)
-    cam.centerOn(size.w / 2, size.h / 2 - 10)
+    const apex = apexPoint(this.armCells)
+    cam.centerOn(apex.x, apex.y + this.armCells * HALF_H)
   }
 
   private rebuildBuildings() {
     const engine = this.engine
-    if (!engine || !this.buildingLayer) return
-    this.buildingLayer.removeAll(true)
+    if (!engine) return
+    for (const object of this.buildings) object.destroy()
+    this.buildings = []
     const armCells = engine.armCells
 
     for (const building of engine.buildings) {
@@ -134,16 +149,28 @@ export class TycoonScene extends Phaser.Scene {
           .setOrigin(0.5, 1)
         shadow.setAlpha(0.5)
         shadow.setDepth(base.y - 1)
-        this.buildingLayer.add(shadow)
+        this.buildings.push(shadow)
       }
+      // Anchor the art's measured ground vertex on the footprint: nothing floats, nothing sinks.
+      const anchor = spriteAnchor(building.type, building.level, side)
       const key = shopTexture(building.type, building.level, side)
       const sprite = this.add
-        .image(base.x, base.y + SHOP_BASE_PAD[building.level], key)
+        .image(base.x - anchor.dx, base.y + anchor.dy, key)
         .setOrigin(0.5, 1)
       const tint = PLACEHOLDER_TINT[building.type]
       if (tint) sprite.setTint(tint)
+      // Clicking the building itself must win over the tile it covers, so the art gets
+      // a pixel-perfect hit area; Phaser tests the topmost sprite first.
+      const id = building.id
+      sprite.setInteractive({ pixelPerfect: true, useHandCursor: true })
+      sprite.on('pointerdown', () => {
+        this.pickedBuilding = true
+        this.bridge?.onBuilding(id)
+      })
+      // Depth is the footprint base, so the shops nearest the apex corner stay behind the
+      // ones closer to the camera. Sprite images live on the display list, which sorts by depth.
       sprite.setDepth(base.y)
-      this.buildingLayer.add(sprite)
+      this.buildings.push(sprite)
     }
   }
 
@@ -162,11 +189,14 @@ export class TycoonScene extends Phaser.Scene {
   private handlePointer(pointer: Phaser.Input.Pointer) {
     const engine = this.engine
     if (!engine || !this.bridge) return
-    const cell = this.cellAt(pointer)
-    if (!cell) {
-      engine.select(null)
+    // A sprite handled this click already; the tile underneath must not steal it.
+    if (this.pickedBuilding) {
+      this.pickedBuilding = false
       return
     }
+    // Clicking empty ground never dismisses the info sheet: only its own close button does.
+    const cell = this.cellAt(pointer)
+    if (!cell) return
     const taken = occupiedCells(engine.buildings).get(`${cell.arm}:${cell.slot}`)
     if (taken) {
       this.bridge.onBuilding(taken.id)
@@ -212,17 +242,23 @@ export class TycoonScene extends Phaser.Scene {
       }
     }
 
+    const ring = this.selection
+    ring?.clear()
+    if (!ring) return
     for (const building of engine.buildings) {
       if (building.id !== selected) continue
       const span = cellsOf(building.level)
       for (let i = 0; i < span; i++) {
         const points = cellDiamond(building.arm, building.slot + i, engine.armCells)
-        g.lineStyle(2, GOLD, 0.95)
-        g.beginPath()
-        g.moveTo(points[0].x, points[0].y)
-        for (let j = 1; j < points.length; j++) g.lineTo(points[j].x, points[j].y)
-        g.closePath()
-        g.strokePath()
+        // Dark halo first: the gold ring must read on brick, pavement and shopfront alike.
+        for (const [width, color, alpha] of [[4, 0x101820, 0.55], [2, GOLD, 1]] as const) {
+          ring.lineStyle(width, color, alpha)
+          ring.beginPath()
+          ring.moveTo(points[0].x, points[0].y)
+          for (let j = 1; j < points.length; j++) ring.lineTo(points[j].x, points[j].y)
+          ring.closePath()
+          ring.strokePath()
+        }
       }
     }
   }

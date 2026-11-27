@@ -8,14 +8,15 @@ import { LeaderboardPage } from '../features/leaderboard/LeaderboardPage'
 import { OrganizerDashboardPage } from '../features/organizer/OrganizerDashboardPage'
 
 export const router = createBrowserRouter([
+  // Offline sandbox: the whole game runs locally, no Supabase needed, and it owns the
+  // viewport - no site navigation around the island.
+  { path: 'play', element: <TycoonPage /> },
   {
     path: '/',
     element: <App />,
     children: [
       { index: true, element: <LandingPage /> },
       { path: 'login', element: <LoginPage /> },
-      // Offline sandbox: the whole game runs locally, no Supabase needed.
-      { path: 'play', element: <TycoonPage /> },
       {
         element: <RequireRole allow={['team']} />,
         children: [{ path: 'team', element: <TycoonPage /> }],

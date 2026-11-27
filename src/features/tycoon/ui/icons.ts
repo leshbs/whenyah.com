@@ -1,0 +1,19 @@
+// Pixel-art HUD sprites, 16x16 / 24x24 PNGs inlined as data URLs so the interface needs no
+// extra network round-trips and ships with the bundle. Palette matches the island art
+// (ink #0f171f, gold #f6bd60, cream #f3e3c3, rust #d9664f, sky #7fb2c9).
+// `panel` is a 24x24 nine-slice frame (6px slices) used for every bar, button and panel.
+export const ICONS = {
+  money: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYUlEQVR42mNgGJSAX1z+PzZMtOZvexOwYoKGIGs+0W2ElY3TEGTN/x8thmOiXQIzAGQbLgNgLsEwAN3f+GzH6gp8AUcfA9DDAJcmnGGALwrJjkqQBmRMVmIiOSVSJS+QCgAMrWdIgABnUwAAAABJRU5ErkJggg==',
+  served: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAW0lEQVR42mNgGLSAX1z+PzImWfPnx4f/f//yCkyDMEmGgBSDNFNkAEzjwBiAbgjJmqkShfWbTqJgkuMf3QCivIFLM0kGYNOMbAhOgwhpxmsAPqcT9A6pmtENAAAb//zSgtcIwQAAAABJRU5ErkJggg==',
+  parking: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQUlEQVR42mNgoAbgF5f/Tw5GMaB+00mSMIYB9tn1JGGCBnz/8goFk2UANjZ9DaCaF8gOxIE1gOJ0QH8DKMpMlAAApzebQJxjnIoAAAAASUVORK5CYII=',
+  shop: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAc0lEQVR42mNgGBaAX1z+Py0wigU30/zh+PuXV3BMrvioBSPNAhBY4WL8n5qYpvkBb4b7/PgwRXhwWIDP+1SzAJdmqllQv+kkBka2AJfvqGqBfXY9HNPEAn2vKDgm2QJCkUyRBcQmxxFqASkY3QKCZREtAACMOA06srolaAAAAABJRU5ErkJggg==',
+  land: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAaUlEQVR42mNgGAWjYPgAfnH5/xuyXcEYxKaJwci4y9+YMotwGYxsAQyTZBG6wfh8ADOcKIuwGQQTwyaHbDiyJRgWoUticxk5fLwWEbKUGHm8QYVNMzGY5MimicGkWET1DEcTg0fBKCAIANcMFHCCluteAAAAAElFTkSuQmCC',
+  pause: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAL0lEQVR42mNgGAVUB/zi8v+RManyWA38/PgwGOMyEJ/8qIGjBo4cA6ma9UYByQAA9F7WoVavTGwAAAAASUVORK5CYII=',
+  play: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAATklEQVR42mNgGAUwwC8u/x+GqW4gVQwFGfL58WEwporByAZSxVB0A9ENJdlgbAZS5Fp8BpJlKF0NpJqXqRopVE02VEvYVM96VC0chi8AAN2o5QH+pvmGAAAAAElFTkSuQmCC',
+  speed: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAT0lEQVR42mNgGAVUBfzi8v9BmFQ5ggZi04hPDq+Bnx8fxqoRnxxBA7FpxCdHlIHoGvHJEW0gskZCcgNjIFW9TNVIoWqyoXrCpmrWGwVkAQAW+uhZQPP2xgAAAABJRU5ErkJggg==',
+  close: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAV0lEQVR42mNgGF6AX1z+PwyTpQ4k8PnxYbyGIMtjNQCfIeiasVqCyxCiNOMyhCTN+FxCtGZ0PxMKWAZiQpskQ7A5m2hDcPmZKEMIBRhBQ4gJbbxqyMkLAMpBsSFXkPAPAAAAAElFTkSuQmCC',
+  panel: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAQElEQVR42mPgF5f/T0vMQDcL9L2iqIoHzgJKg2TwWCCtbkwSHnwWqJq5kIRHLRi1YNSCwWjB0C1Nh26NNmRbFQCO0Fe+l4l5jQAAAABJRU5ErkJggg==',
+} as const
+
+export type IconName = keyof typeof ICONS
+

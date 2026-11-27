@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   apexPoint,
+  basePoint,
   canPlace,
   cellToSlot,
   cellsUsedBy,
@@ -36,10 +37,27 @@ describe('island geometry', () => {
   })
 
   it('mirrors the two wings around the apex', () => {
-    expect(slotPoint(0, 0, 4)).toEqual({ x: 232, y: 123 })
-    expect(slotPoint(1, 0, 4)).toEqual({ x: 168, y: 123 })
-    expect(slotPoint(0, 3, 4)).toEqual({ x: 328, y: 171 })
-    expect(slotPoint(1, 3, 4)).toEqual({ x: 72, y: 171 })
+    expect(slotPoint(0, 0, 4)).toEqual({ x: 232, y: 107 })
+    expect(slotPoint(1, 0, 4)).toEqual({ x: 168, y: 107 })
+    expect(slotPoint(0, 3, 4)).toEqual({ x: 328, y: 155 })
+    expect(slotPoint(1, 3, 4)).toEqual({ x: 72, y: 155 })
+  })
+
+  it('centres cells on the brick pads of the ground art at every tier', () => {
+    for (const armCells of [4, 5, 6]) {
+      const apex = apexPoint(armCells)
+      // Measured in the PNGs: the first pad of wing 0 sits 32px right and one half-cell
+      // above the apex vertex, and each further pad steps (+32, +16).
+      expect(slotPoint(0, 0, armCells)).toEqual({ x: apex.x + 32, y: apex.y })
+      expect(slotPoint(1, 0, armCells)).toEqual({ x: apex.x - 32, y: apex.y })
+    }
+  })
+
+  it('anchors a Lv3 sprite on the front vertex of its two-cell footprint', () => {
+    const lv3 = basePoint({ id: 'a', type: 'minimarket', level: 3, arm: 0, slot: 0 }, 4)
+    const lv1 = basePoint({ id: 'b', type: 'minimarket', level: 1, arm: 0, slot: 0 }, 4)
+    expect(lv1).toEqual({ x: 232, y: 123 })
+    expect(lv3).toEqual({ x: 248, y: 139 })
   })
 
   it('maps a pointer back to the cell it hit', () => {
@@ -49,6 +67,23 @@ describe('island geometry', () => {
         const cell = pickCell(point.x, point.y, 4)
         expect(cell).not.toBeNull()
         expect(cellToSlot(cell!.a, cell!.b, 4)).toEqual({ arm, slot })
+      }
+    }
+    // A cell is a 64 x 32 diamond, so points near its rim still belong to it.
+    const rim = [
+      { dx: 18, dy: 5 },
+      { dx: -18, dy: -5 },
+      { dx: 14, dy: -7 },
+      { dx: -14, dy: 7 },
+    ]
+    for (const arm of [0, 1] as const) {
+      for (let slot = 0; slot < 4; slot++) {
+        const point = slotPoint(arm, slot, 4)
+        for (const offset of rim) {
+          const cell = pickCell(point.x + offset.dx, point.y + offset.dy, 4)
+          expect(cell).not.toBeNull()
+          expect(cellToSlot(cell!.a, cell!.b, 4)).toEqual({ arm, slot })
+        }
       }
     }
     expect(pickCell(0, 0, 4)).toBeNull()

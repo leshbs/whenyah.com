@@ -47,6 +47,8 @@ export function PhaserGame({ buildType, onCell, onBuilding }: Props) {
         scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
       })
       gameRef.current = created
+      // Dev-only handle so the scene can be inspected from the browser console.
+      if (import.meta.env.DEV) Object.assign(window, { __game: created })
     }, 0)
 
     return () => {

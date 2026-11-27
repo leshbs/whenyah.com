@@ -5,7 +5,10 @@ import type { ArmId, Building, Level, ShopTypeId } from '../tycoon.types'
 //   * the island canvas grows +64 x +32 for every extra cell on each wing, so one
 //     isometric cell is 64 x 32 px and one step along a wing is (+-32, +16);
 //   * the content of tier 1 starts at (40, 91) inside a 400x288 canvas and the
-//     top edge spans armCells + 1 tiles: one apex tile that can never be built on.
+//     top edge spans armCells + 1 tiles: one apex tile that can never be built on;
+//   * the brick pads are the islands' two top wings and every pad is one full cell
+//     diamond: the first pad of wing 0 is centred at apex + (32, 0), not apex + (32, 16),
+//     so the grid origin sits half a cell ABOVE the apex vertex.
 export const CELL_W = 64
 export const CELL_H = 32
 export const HALF_W = CELL_W / 2
@@ -22,28 +25,35 @@ export function apexPoint(armCells: number) {
   return { x: PAD_X + (armCells + 1) * HALF_W, y: PAD_TOP + HALF_H }
 }
 
+/** Lattice origin: half a cell above the apex vertex, i.e. the centre of the apex tile. */
+export function gridOrigin(armCells: number) {
+  const apex = apexPoint(armCells)
+  return { x: apex.x, y: apex.y - HALF_H }
+}
+
 /** Centre of the cell at (wing step a, wing step b). a grows right, b grows left. */
 export function cellPoint(a: number, b: number, armCells: number) {
-  const apex = apexPoint(armCells)
-  return { x: apex.x + a * HALF_W - b * HALF_W, y: apex.y + a * HALF_H + b * HALF_H }
+  const origin = gridOrigin(armCells)
+  return { x: origin.x + (a - b) * HALF_W, y: origin.y + (a + b) * HALF_H }
 }
 
 export function slotPoint(arm: ArmId, slot: number, armCells: number) {
   return arm === 0 ? cellPoint(slot + 1, 0, armCells) : cellPoint(0, slot + 1, armCells)
 }
 
-/** Where a walker stands while browsing this cell - just in front of the plot. */
+/** Where a walker stands while browsing this cell - on the pavement in front of the pad. */
 export function lanePoint(arm: ArmId, slot: number, armCells: number) {
   const point = slotPoint(arm, slot, armCells)
-  return { x: point.x, y: point.y + 18 }
+  return { x: point.x, y: point.y + 24 }
 }
 
 /** Base of a building: the front-bottom vertex of its footprint. */
 export function basePoint(building: Building, armCells: number) {
   const first = slotPoint(building.arm, building.slot, armCells)
   if (building.level !== 3) return { x: first.x, y: first.y + HALF_H }
+  // Two stacked cells merge into a 96 x 48 diamond, whose front vertex is 24 px below its centre.
   const second = slotPoint(building.arm, building.slot + 1, armCells)
-  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 + HALF_H }
+  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 + HALF_H + 8 }
 }
 
 export type Waypoint = {
@@ -152,23 +162,18 @@ export function findFreePair(buildings: Building[], armCells: number) {
 
 /** Pointer position (world px) to the cell under it, or null when off the grid. */
 export function pickCell(x: number, y: number, armCells: number): { a: number; b: number } | null {
-  const apex = apexPoint(armCells)
-  const dx = x - apex.x
-  const dy = y - apex.y
-  const a = (dx / HALF_W + dy / HALF_H) / 2
-  const b = (dy / HALF_H - dx / HALF_W) / 2
-  let best: { a: number; b: number } | null = null
-  let bestDist = 0.5
-  for (let ra = Math.floor(a) - 1; ra <= Math.ceil(a) + 1; ra++) {
-    for (let rb = Math.floor(b) - 1; rb <= Math.ceil(b) + 1; rb++) {
-      const dist = Math.abs(a - ra) + Math.abs(b - rb)
-      if (dist <= 0.5 && dist < bestDist) {
-        bestDist = dist
-        best = { a: ra, b: rb }
-      }
-    }
-  }
-  return best
+  const origin = gridOrigin(armCells)
+  const dx = x - origin.x
+  const dy = y - origin.y
+  const u = dx / HALF_W
+  const v = dy / HALF_H
+  // One cell is the unit square around its lattice point, which is a 64 x 32 diamond on
+  // screen, so plain rounding lands on the right cell everywhere inside it.
+  const a = Math.round((u + v) / 2)
+  const b = Math.round((v - u) / 2)
+  // The lattice only exists between the wings and the apex: anything outside is off-island.
+  if (a < 0 || b < 0 || a > armCells || b > armCells) return null
+  return { a, b }
 }
 
 export type CellRef = { arm: ArmId; slot: number }

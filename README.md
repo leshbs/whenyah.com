@@ -31,14 +31,17 @@ Seed database membuat satu event, 15 tim, 12 pos, 15 ronde, tycoon dengan saldo 
 Buka **`/play`** (`http://localhost:5173/play` saat `npm run dev`). Halaman ini tidak butuh login maupun
 Supabase: seluruh aturan tycoon berjalan di browser lewat `src/features/tycoon/economy/engine.ts`.
 
-Cara bermain:
+Cara bermain — layar hanya berisi pulau tycoon dan beberapa tombol:
 
-1. Pilih toko di panel **Toko** (kiri) — harga dan syarat buka tertulis di barisnya.
-2. Klik petak bata di peta untuk membangun. Petak yang tidak bisa dipakai tidak bereaksi; alasannya
-   tampil di bilah bawah / toast.
-3. Klik bangunan untuk membuka detail: upgrade (butuh pelanggan yang sudah dilayani jenis itu),
-   merge 2 Lv2 jadi Lv3 (gratis), jual (kembali 75 %), atau pindah petak (gratis).
-4. Tombol waktu 0,5× / 1× / 2× mempercepat simulasi. Pelanggan tetap datang 1 per detik.
+1. Kiri atas: **uang**, **terlayani**, dan **parkir**. Kanan atas: tombol jeda/lanjut dan tombol
+   kecepatan yang berputar 1× → 2× → 0,5× (pelanggan tetap datang 1 per detik).
+2. Tombol **Shop** (kanan bawah) membuka daftar toko sebagai panel geser; harga dan syarat buka
+   tertulis di barisnya. Pilih satu toko, panel menutup sendiri, lalu klik petak bata di peta.
+   Petak yang tidak bisa dipakai menjelaskan alasannya lewat toast/hint.
+3. Tombol **Lahan** (di atas Shop) menjelaskan tier pulau dan syarat upgrade-nya.
+4. Klik bangunan untuk panel info dari bawah: upgrade (butuh pelanggan terlayani jenis itu), merge
+   2 Lv2 jadi Lv3 (gratis), jual (kembali 75 %), atau pindah petak (gratis). Panel ini hanya
+   tertutup lewat tombol X-nya.
 
 Aturan inti (v4): 14 jenis toko, maksimal **4 petak per jenis** (Lv1/Lv2 = 1 petak, Lv3 = 2 petak),
 Lv2 terbuka di 50 pelanggan terlayani, Lv3 di 120 pelanggan + merge dua Lv2, kapasitas parkir
