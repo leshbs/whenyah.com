@@ -1,6 +1,4 @@
 import { supabase } from '../../lib/supabase'
-import { toSnapshot } from '../tycoon/tycoon.mapper'
-import type { TycoonSnapshot } from '../tycoon/tycoon.types'
 import type { EventState, LeaderboardRow, PositionDelivery, PositionKind, RoundSlot } from './rally.types'
 
 // Single integration boundary with Supabase. Pages never import the client directly.
@@ -116,25 +114,6 @@ export async function submitDuelResult(slot: RoundSlot, outcome: 'a_win' | 'b_wi
 
 export async function advanceRound(eventId: string): Promise<number> {
   const { data, error } = await client().rpc('advance_round', { p_event_id: eventId })
-  if (error) throw error
-  return data as number
-}
-
-export async function fetchTycoon(teamId: string): Promise<TycoonSnapshot> {
-  const db = client()
-  const [tycoon, catalog, owned] = await Promise.all([
-    db.from('tycoons').select('money, capacity, customer_count, is_open').eq('team_id', teamId).single(),
-    db.from('shop_catalog').select('id, name, upgrade_costs').order('purchase_cost', { ascending: true }),
-    db.from('team_shops').select('shop_id, level').eq('team_id', teamId),
-  ])
-  if (tycoon.error) throw tycoon.error
-  if (catalog.error) throw catalog.error
-  if (owned.error) throw owned.error
-  return toSnapshot({ tycoon: tycoon.data, catalog: catalog.data ?? [], owned: owned.data ?? [] })
-}
-
-export async function purchaseOrUpgradeShop(shopId: string): Promise<number> {
-  const { data, error } = await client().rpc('purchase_or_upgrade_shop', { p_shop_id: shopId })
   if (error) throw error
   return data as number
 }

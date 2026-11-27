@@ -1,33 +1,36 @@
-import type { Shop, TycoonSnapshot } from './tycoon.types'
+import type { ArmId, Level } from './tycoon.types'
 
-export type TycoonRows = {
-  tycoon: { money: number; capacity: number; customer_count: number; is_open: boolean }
-  catalog: { id: string; name: string; upgrade_costs: number[] }[]
-  owned: { shop_id: string; level: number }[]
+/** Numbers from the engine, words for the HUD. Kept apart so the page stays presentational. */
+export function rupiah(value: number): string {
+  const rounded = Math.round(value)
+  const sign = rounded < 0 ? '-' : ''
+  return `${sign}Rp ${Math.abs(rounded).toLocaleString('id-ID')}`
 }
 
-export const MAX_SHOP_LEVEL = 3
+/** Short form for tight chips: Rp 1,15 jt. */
+export function compactRupiah(value: number): string {
+  const abs = Math.abs(value)
+  if (abs >= 1_000_000) return `Rp ${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 2).replace('.', ',')} jt`
+  if (abs >= 10_000) return `Rp ${Math.round(value / 1000)} rb`
+  return rupiah(value)
+}
 
-// Cost to reach level n is upgrade_costs[n - 1], so the next level costs upgrade_costs[level].
-export function toSnapshot(rows: TycoonRows): TycoonSnapshot {
-  const levels = new Map(rows.owned.map((row) => [row.shop_id, row.level]))
-  const shops: Shop[] = rows.catalog.map((item) => {
-    const level = levels.get(item.id) ?? 0
-    const maxed = level >= MAX_SHOP_LEVEL
-    return {
-      id: item.id as Shop['id'],
-      name: item.name,
-      level,
-      owned: level > 0,
-      upgradeCost: maxed ? 0 : (item.upgrade_costs[level] ?? 0),
-      maxed,
-    }
-  })
-  return {
-    money: rows.tycoon.money,
-    capacity: rows.tycoon.capacity,
-    customers: rows.tycoon.customer_count,
-    isOpen: rows.tycoon.is_open,
-    shops,
-  }
+export function percent(ratio: number, digits = 1): string {
+  return `${(ratio * 100).toFixed(digits)}%`
+}
+
+export function wingName(arm: ArmId): string {
+  return arm === 0 ? 'kanan' : 'kiri'
+}
+
+export function slotLabel(arm: ArmId, slot: number): string {
+  return `sayap ${wingName(arm)} · petak ${slot + 1}`
+}
+
+export function levelLabel(level: Level): string {
+  return `Lv${level}`
+}
+
+export function timescaleLabel(value: number): string {
+  return value === 0 ? 'Jeda' : `${value}x`
 }

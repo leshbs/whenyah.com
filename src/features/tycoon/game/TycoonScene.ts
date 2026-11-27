@@ -1,47 +1,309 @@
 import Phaser from 'phaser'
-import type { TycoonSnapshot } from '../tycoon.types'
+import {
+  CUSTOMER_TEXTURE,
+  PLACEHOLDER_TINT,
+  SHADOW_ANCHOR,
+  SHOP_BASE_PAD,
+  SIDE_BY_ARM,
+  assetList,
+  groundTexture,
+  shadowTexture,
+  shopTexture,
+} from './assets'
+import {
+  HALF_H,
+  HALF_W,
+  basePoint,
+  canPlace,
+  cellDiamond,
+  cellToSlot,
+  groundSize,
+  lanePoint,
+  occupiedCells,
+  pickCell,
+} from '../economy/board'
+import { SHOP_BY_ID, cellsOf } from '../economy/catalog'
+import type { Engine } from '../economy/engine'
+import type { ArmId, Building, ShopTypeId } from '../tycoon.types'
+
+export type SceneBridge = {
+  getBuildType: () => ShopTypeId | null
+  onCell: (cell: { arm: ArmId; slot: number }) => void
+  onBuilding: (id: string) => void
+}
+
+const CREAM = 0xf3e3c3
+const TEAL = 0x2f4a5a
+const GOLD = 0xf6bd60
+const RUST = 0xd9664f
+const GREEN = 0x7fc78a
 
 export class TycoonScene extends Phaser.Scene {
-  private customerSprites: Phaser.GameObjects.Arc[] = []
+  private engine: Engine | null = null
+  private bridge: SceneBridge | null = null
+  private ground: Phaser.GameObjects.Image | null = null
+  private markers: Phaser.GameObjects.Graphics | null = null
+  private buildingLayer: Phaser.GameObjects.Container | null = null
+  private popupLayer: Phaser.GameObjects.Container | null = null
+  private walkers = new Map<number, Phaser.GameObjects.Image>()
+  private popups = new Map<number, Phaser.GameObjects.Text>()
+  private lastRevision = -1
+  private lastTier = 0
+  private hover: { arm: ArmId; slot: number } | null = null
 
   constructor() {
     super('tycoon')
   }
 
-  create() {
-    this.add.rectangle(640, 360, 1280, 720, 0x0f1b2d)
-    this.add.rectangle(640, 360, 1120, 560, 0x18314f).setStrokeStyle(4, 0x7cc6fe)
-    this.add.text(60, 55, 'Tycoon District', { fontFamily: 'sans-serif', fontSize: '30px', color: '#eaf6ff' })
-
-    const shops = [
-      { label: 'Kios', x: 260, y: 300, color: 0x42b883 },
-      { label: 'Arcade', x: 640, y: 250, color: 0xf6bd60 },
-      { label: 'Kafe', x: 950, y: 430, color: 0xf28482 },
-    ]
-
-    shops.forEach((shop) => {
-      this.add.rectangle(shop.x, shop.y, 190, 120, shop.color).setStrokeStyle(3, 0xffffff)
-      this.add.text(shop.x - 42, shop.y - 10, shop.label, { fontFamily: 'sans-serif', fontSize: '22px', color: '#10253d' })
-    })
-
-    this.cameras.main.setBounds(0, 0, 1280, 720)
-    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.isDown) {
-        this.cameras.main.scrollX -= (pointer.x - pointer.prevPosition.x) / this.cameras.main.zoom
-        this.cameras.main.scrollY -= (pointer.y - pointer.prevPosition.y) / this.cameras.main.zoom
-      }
-    })
-    this.input.on('wheel', (_: Phaser.Input.Pointer, __: Phaser.GameObjects.GameObject[], ___: number, deltaY: number) => {
-      this.cameras.main.setZoom(Phaser.Math.Clamp(this.cameras.main.zoom - deltaY * 0.001, 0.7, 1.6))
-    })
+  setEngine(engine: Engine) {
+    this.engine = engine
   }
 
-  sync(snapshot: TycoonSnapshot) {
-    this.customerSprites.forEach((sprite) => sprite.destroy())
-    this.customerSprites = Array.from({ length: Math.min(snapshot.customers, 20) }, (_, index) => {
-      const sprite = this.add.circle(180 + (index % 8) * 90, 590 + Math.floor(index / 8) * 28, 11, snapshot.isOpen ? 0xeaf6ff : 0x94a3b8)
-      this.tweens.add({ targets: sprite, x: sprite.x + 28, duration: 1200 + index * 50, yoyo: true, repeat: -1 })
-      return sprite
+  setBridge(bridge: SceneBridge) {
+    this.bridge = bridge
+  }
+
+  preload() {
+    for (const asset of assetList()) this.load.image(asset.key, asset.url)
+  }
+
+  create() {
+    this.cameras.main.setBackgroundColor(0x1b2733)
+    this.markers = this.add.graphics().setDepth(1)
+    this.buildingLayer = this.add.container(0, 0)
+    this.popupLayer = this.add.container(0, 0).setDepth(4000)
+
+    this.cameras.main.setRoundPixels(true)
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.handlePointer(pointer))
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.handleHover(pointer))
+    this.input.on('pointerout', () => {
+      this.hover = null
     })
+
+    this.scale.on('resize', () => this.fitCamera())
+    if (this.engine) {
+      this.buildGround()
+      this.fitCamera()
+    }
+  }
+
+  private get armCells() {
+    return this.engine?.armCells ?? 4
+  }
+
+  private buildGround() {
+    const engine = this.engine
+    if (!engine) return
+    const key = groundTexture(engine.plotTier, false)
+    if (!this.textures.exists(key)) return
+    if (!this.ground) {
+      this.ground = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(-1000)
+    } else {
+      this.ground.setTexture(key)
+    }
+    this.lastTier = engine.plotTier
+    this.rebuildBuildings()
+  }
+
+  private fitCamera() {
+    const engine = this.engine
+    if (!engine || !this.ground) return
+    const size = groundSize(this.armCells)
+    const cam = this.cameras.main
+    const fit = Math.min(cam.width / (size.w * 1.04), cam.height / (size.h * 1.04))
+    const zoom = fit >= 2 ? 2 : fit >= 1.5 ? 1.5 : fit >= 1 ? 1 : Math.max(0.55, fit)
+    cam.setZoom(zoom)
+    cam.centerOn(size.w / 2, size.h / 2 - 10)
+  }
+
+  private rebuildBuildings() {
+    const engine = this.engine
+    if (!engine || !this.buildingLayer) return
+    this.buildingLayer.removeAll(true)
+    const armCells = engine.armCells
+
+    for (const building of engine.buildings) {
+      const base = basePoint(building, armCells)
+      const side = SIDE_BY_ARM[building.arm]
+      const shadowKey = shadowTexture(building.type, building.level, side)
+      if (this.textures.exists(shadowKey)) {
+        // Land the shadow blob on the ground under the footprint, not on the canvas edge.
+        const anchor = SHADOW_ANCHOR[building.level]
+        const shadow = this.add
+          .image(base.x - anchor.dx, base.y - HALF_H + 4 + anchor.dy, shadowKey)
+          .setOrigin(0.5, 1)
+        shadow.setAlpha(0.5)
+        shadow.setDepth(base.y - 1)
+        this.buildingLayer.add(shadow)
+      }
+      const key = shopTexture(building.type, building.level, side)
+      const sprite = this.add
+        .image(base.x, base.y + SHOP_BASE_PAD[building.level], key)
+        .setOrigin(0.5, 1)
+      const tint = PLACEHOLDER_TINT[building.type]
+      if (tint) sprite.setTint(tint)
+      sprite.setDepth(base.y)
+      this.buildingLayer.add(sprite)
+    }
+  }
+
+  private handleHover(pointer: Phaser.Input.Pointer) {
+    const cell = this.cellAt(pointer)
+    this.hover = cell
+  }
+
+  private cellAt(pointer: Phaser.Input.Pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+    const found = pickCell(world.x, world.y, this.armCells)
+    if (!found) return null
+    return cellToSlot(found.a, found.b, this.armCells)
+  }
+
+  private handlePointer(pointer: Phaser.Input.Pointer) {
+    const engine = this.engine
+    if (!engine || !this.bridge) return
+    const cell = this.cellAt(pointer)
+    if (!cell) {
+      engine.select(null)
+      return
+    }
+    const taken = occupiedCells(engine.buildings).get(`${cell.arm}:${cell.slot}`)
+    if (taken) {
+      this.bridge.onBuilding(taken.id)
+      return
+    }
+    this.bridge.onCell(cell)
+  }
+
+  private drawMarkers() {
+    const engine = this.engine
+    const g = this.markers
+    if (!engine || !g) return
+    g.clear()
+    const taken = occupiedCells(engine.buildings)
+    const buildType = this.bridge?.getBuildType() ?? null
+    const selected = engine.selectedId
+
+    for (const arm of [0, 1] as ArmId[]) {
+      for (let slot = 0; slot < engine.armCells; slot++) {
+        if (taken.has(`${arm}:${slot}`)) continue
+        const points = cellDiamond(arm, slot, engine.armCells)
+        const hovered = this.hover?.arm === arm && this.hover?.slot === slot
+        g.lineStyle(1, hovered ? CREAM : 0x9db4c0, hovered ? 0.95 : 0.35)
+        g.beginPath()
+        g.moveTo(points[0].x, points[0].y)
+        for (let i = 1; i < points.length; i++) g.lineTo(points[i].x, points[i].y)
+        g.closePath()
+        g.strokePath()
+
+        if (buildType) {
+          const def = SHOP_BY_ID[buildType]
+          const check = canPlace(engine.buildings, buildType, arm, slot, 1, engine.armCells)
+          const ready = check.ok && engine.money >= def.buy && engine.arrived >= def.unlock
+          const color = ready ? GREEN : RUST
+          g.fillStyle(color, hovered ? 0.4 : 0.16)
+          g.fillPoints(points.map((point) => new Phaser.Geom.Point(point.x, point.y)), true)
+        }
+
+        if (hovered && !buildType) {
+          g.fillStyle(CREAM, 0.14)
+          g.fillPoints(points.map((point) => new Phaser.Geom.Point(point.x, point.y)), true)
+        }
+      }
+    }
+
+    for (const building of engine.buildings) {
+      if (building.id !== selected) continue
+      const span = cellsOf(building.level)
+      for (let i = 0; i < span; i++) {
+        const points = cellDiamond(building.arm, building.slot + i, engine.armCells)
+        g.lineStyle(2, GOLD, 0.95)
+        g.beginPath()
+        g.moveTo(points[0].x, points[0].y)
+        for (let j = 1; j < points.length; j++) g.lineTo(points[j].x, points[j].y)
+        g.closePath()
+        g.strokePath()
+      }
+    }
+  }
+
+  private syncWalkers() {
+    const engine = this.engine
+    if (!engine) return
+    const alive = new Set<number>()
+    for (const walker of engine.walkers) {
+      alive.add(walker.id)
+      let sprite = this.walkers.get(walker.id)
+      if (!sprite) {
+        sprite = this.add.image(walker.x, walker.y, CUSTOMER_TEXTURE)
+        sprite.setOrigin(0.5, 1)
+        sprite.setTint(walker.tint)
+        this.walkers.set(walker.id, sprite)
+      }
+      const bob = walker.state === 'inside' ? 0 : Math.sin(engine.elapsed * 9 + walker.id) * 1.2
+      sprite.setPosition(Math.round(walker.x), Math.round(walker.y - 6 + bob))
+      sprite.setDepth(3000 + walker.y)
+      sprite.setAlpha(walker.state === 'inside' ? 0.55 : 1)
+    }
+    for (const [id, sprite] of this.walkers) {
+      if (alive.has(id)) continue
+      sprite.destroy()
+      this.walkers.delete(id)
+    }
+  }
+
+  private syncPopups() {
+    const engine = this.engine
+    if (!engine || !this.popupLayer) return
+    const alive = new Set<number>()
+    for (const popup of engine.popups) {
+      alive.add(popup.id)
+      let text = this.popups.get(popup.id)
+      if (!text) {
+        text = this.add.text(popup.x, popup.y, `+${popup.amount.toLocaleString('id-ID')}`, {
+          fontFamily: 'Courier New, monospace',
+          fontSize: '11px',
+          color: '#f6bd60',
+          stroke: '#1b2733',
+          strokeThickness: 3,
+        })
+        text.setOrigin(0.5, 1)
+        this.popupLayer.add(text)
+        this.popups.set(popup.id, text)
+      }
+      const rise = (1100 - popup.ttl) / 42
+      text.setPosition(Math.round(popup.x), Math.round(popup.y - rise))
+      text.setAlpha(Math.max(0, popup.ttl / 700))
+    }
+    for (const [id, text] of this.popups) {
+      if (alive.has(id)) continue
+      text.destroy()
+      this.popups.delete(id)
+    }
+  }
+
+  update(_time: number, delta: number) {
+    const engine = this.engine
+    if (!engine) return
+    engine.step(delta)
+
+    if (this.lastTier !== engine.plotTier) {
+      this.buildGround()
+      this.fitCamera()
+    }
+    if (this.lastRevision !== engine.revision) {
+      this.lastRevision = engine.revision
+      this.rebuildBuildings()
+    }
+    this.drawMarkers()
+    this.syncWalkers()
+    this.syncPopups()
+  }
+
+  /** Kept for the HUD: the walking lane of a shop, used by the preview strip. */
+  lane(slot: number, arm: ArmId = 0) {
+    return lanePoint(arm, slot, this.armCells)
   }
 }
+
+export { HALF_H, HALF_W }

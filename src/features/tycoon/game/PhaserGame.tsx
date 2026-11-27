@@ -1,43 +1,61 @@
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
 import { TycoonScene } from './TycoonScene'
-import { useShallow } from 'zustand/react/shallow'
-import { useTycoonStore } from '../tycoon.store'
+import { engine } from '../tycoon.store'
+import type { ArmId, ShopTypeId } from '../tycoon.types'
 
-export function PhaserGame() {
+type Props = {
+  buildType: ShopTypeId | null
+  onCell: (cell: { arm: ArmId; slot: number }) => void
+  onBuilding: (id: string) => void
+}
+
+export function PhaserGame({ buildType, onCell, onBuilding }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const gameRef = useRef<Phaser.Game | null>(null)
-  const snapshot = useTycoonStore(
-    useShallow((state) => ({
-      money: state.money,
-      capacity: state.capacity,
-      customers: state.customers,
-      isOpen: state.isOpen,
-      shops: state.shops,
-    })),
-  )
+  const bridgeRef = useRef({ buildType, onCell, onBuilding })
 
   useEffect(() => {
-    if (!containerRef.current || gameRef.current) return
-    gameRef.current = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: containerRef.current,
-      width: 1280,
-      height: 720,
-      backgroundColor: '#0f1b2d',
-      scene: [TycoonScene],
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    })
+    bridgeRef.current = { buildType, onCell, onBuilding }
+  }, [buildType, onCell, onBuilding])
+
+  useEffect(() => {
+    const parent = containerRef.current
+    if (!parent) return
+    let disposed = false
+    let created: Phaser.Game | null = null
+
+    // Boot on the next tick: React's dev StrictMode mounts, unmounts and mounts again,
+    // and two Phaser games racing over one parent element leaves a dead canvas on screen.
+    const timer = window.setTimeout(() => {
+      if (disposed) return
+      const scene = new TycoonScene()
+      scene.setEngine(engine)
+      scene.setBridge({
+        getBuildType: () => bridgeRef.current.buildType,
+        onCell: (cell) => bridgeRef.current.onCell(cell),
+        onBuilding: (id) => bridgeRef.current.onBuilding(id),
+      })
+      created = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent,
+        width: parent.clientWidth || 960,
+        height: parent.clientHeight || 560,
+        backgroundColor: '#1b2733',
+        scene,
+        render: { pixelArt: true, roundPixels: true },
+        scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
+      })
+      gameRef.current = created
+    }, 0)
+
     return () => {
-      gameRef.current?.destroy(true)
+      disposed = true
+      window.clearTimeout(timer)
+      created?.destroy(true)
       gameRef.current = null
     }
   }, [])
 
-  useEffect(() => {
-    const scene = gameRef.current?.scene.getScene('tycoon') as TycoonScene | undefined
-    scene?.sync(snapshot)
-  }, [snapshot])
-
-  return <div className="game-canvas" ref={containerRef} aria-label="Peta tycoon interaktif" />
+  return <div className="tg-stage" ref={containerRef} aria-label="Peta tycoon" />
 }

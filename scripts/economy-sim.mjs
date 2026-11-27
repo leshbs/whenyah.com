@@ -64,6 +64,7 @@ export const CONFIG = {
     { id: 'pizza', name: 'Pizzeria', kind: 'balanced', tags: ['food'], unlock: 155, seats: [5, 8, 16], serve: [10, 9, 7], buy: 600_000, up2: 950_000, inc: [11_000, 16_000, 35_000] },
     { id: 'ramen', name: 'Ramen Bar', kind: 'balanced', tags: ['food'], unlock: 155, seats: [5, 8, 16], serve: [10, 9, 7], buy: 650_000, up2: 1_050_000, inc: [12_000, 17_000, 37_000] },
     { id: 'sushi', name: 'Sushi Bar', kind: 'premium', tags: ['food'], unlock: 210, seats: [5, 8, 16], serve: [12, 10, 8], buy: 800_000, up2: 1_250_000, inc: [14_000, 20_000, 44_000] },
+    { id: 'electronics', name: 'Toko Elektronik', kind: 'balanced', tags: ['fun'], unlock: 235, seats: [5, 8, 16], serve: [10, 9, 7], buy: 900_000, up2: 1_450_000, inc: [17_000, 24_500, 53_000] },
     { id: 'toys', name: 'Toko Mainan', kind: 'balanced', tags: ['fun'], unlock: 210, seats: [5, 8, 16], serve: [10, 9, 7], buy: 850_000, up2: 1_300_000, inc: [15_000, 21_000, 46_000] },
     { id: 'game', name: 'Game Center', kind: 'balanced', tags: ['fun'], unlock: 265, seats: [5, 8, 16], serve: [10, 9, 7], buy: 1_000_000, up2: 1_600_000, inc: [18_000, 25_000, 55_000] },
     { id: 'gold', name: 'Toko Emas', kind: 'premium', tags: ['luxury'], unlock: 265, seats: [5, 8, 16], serve: [12, 10, 8], buy: 1_250_000, up2: 1_950_000, inc: [22_000, 31_000, 68_000] },
@@ -86,7 +87,8 @@ export const CONFIG = {
     //   types    -> whole island, tiered by distinct shop types
     //   first    -> the first `n` shops of the walking order (arm 0 first, then arm 1)
     cards: [
-      { id: 'normal', name: 'Pengunjung Biasa', kind: 'all', m: 1, count: 563 },
+      { id: 'normal', name: 'Pengunjung Biasa', kind: 'all', m: 1, count: 553 },
+      { id: 'lover-electronics', name: 'Pecinta Gadget', kind: 'shops', shops: ['electronics'], m: 2, count: 10 },
       { id: 'lover-minimarket', name: 'Ibu Belanja', kind: 'shops', shops: ['minimarket'], m: 2, count: 10 },
       { id: 'lover-coffee', name: 'Pencinta Kopi', kind: 'shops', shops: ['coffee'], m: 2, count: 10 },
       { id: 'lover-icecream', name: 'Anak Es Krim', kind: 'shops', shops: ['icecream'], m: 2, count: 10 },

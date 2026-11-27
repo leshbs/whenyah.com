@@ -73,7 +73,7 @@ effective income = income[level] × capture
 `capture` is the share of passing customers a shop can actually earn from. It is the most important
 number in the game: a shop with 50 % capture earns half of its advertised income.
 
-**Capture Lv1 → Lv3** (all 13 shops follow one of three curves):
+**Capture Lv1 → Lv3** (all 14 shops follow one of three curves):
 
 | | Seats | Serving | Capture | Meaning |
 |---|---:|---:|---:|---|
@@ -167,17 +167,17 @@ Rules that make the deck safe:
 | Timing | the multiplier is evaluated when the customer is served, together with the income |
 | Fallback | a card whose shops the island does not own pays **1.5× at the best owned shop of the same class** |
 
-The fallback is what keeps all 26 customer types alive. Without it, 10 of the 13 shop-lover cards
+The fallback is what keeps all 27 customer types alive. Without it, 11 of the 14 shop-lover cards
 would be dead on a finished island (§8.5).
 
-### 2.5 The 26 customer types
+### 2.5 The 27 customer types
 
 Counts are cards in the 900-card deck; "/event" is how often a team actually meets one (≈ 730
 customers). The deck is data (`customer_catalog` + `customer_deck`), not code.
 
 | # | Customer (UI name) | Rule | Count | /event | Rarity |
 |---:|---|---|---:|---:|---|
-| 1 | Pengunjung Biasa | 1× semua toko | 563 | 457 | Umum |
+| 1 | Pengunjung Biasa | 1× semua toko | 553 | 449 | Umum |
 | 2 | Ibu Belanja | 2× Minimarket | 10 | 8 | Jarang |
 | 3 | Pencinta Kopi | 2× Kedai Kopi | 10 | 8 | Jarang |
 | 4 | Anak Es Krim | 2× Es Krim | 10 | 8 | Jarang |
@@ -189,24 +189,25 @@ customers). The deck is data (`customer_catalog` + `customer_deck`), not code.
 | 10 | Pecinta Mainan | 2× Toko Mainan | 10 | 8 | Jarang |
 | 11 | Gamer | 2× Game Center | 10 | 8 | Jarang |
 | 12 | Pecinta Sushi | 2× Sushi Bar | 10 | 8 | Jarang |
-| 13 | Kolektor Emas | 2× Toko Emas | 10 | 8 | Jarang |
-| 14 | Nasabah | 2× Bank | 10 | 8 | Jarang |
-| 15 | Anak-anak | 1,5× Es Krim, Toko Mainan, Game Center | 37 | 30 | Sering |
-| 16 | Si Lapar | 2× Pizzeria, Ramen Bar, Sushi Bar | 37 | 30 | Sering |
-| 17 | Anak Nongkrong | 3× Kedai Kopi, 2× Game Center | 25 | 20 | Jarang |
-| 18 | Sosialita | 2× Toko Bunga, Toko Buku | 25 | 20 | Jarang |
-| 19 | Si Buru-buru | 2× untuk **3 toko pertama** di lintasan | 25 | 20 | Jarang |
-| 20 | Kolektor | 2× semua toko **Lv3** | 15 | 12 | Jarang |
-| 21 | Turis | 1× (<5 petak) · 1,25× (5–7) · 1,5× (8–10) · 2× (≥11) | 12 | 10 | Jarang |
-| 22 | Turis Lokal | 2× semua toko yang masih **Lv1** | 12 | 10 | Jarang |
-| 23 | Investor | 2× Bank, Toko Emas | 6 | 5 | Langka |
-| 24 | Bisnisman | 2× semua toko kelas premium | 6 | 5 | Langka |
-| 25 | Orang Kaya | 2× semua toko | 6 | 5 | Langka |
-| 26 | Sultan | 3× semua toko | 1 | **0,8** | Legendaris |
+| 13 | Pecinta Gadget | 2× Toko Elektronik | 10 | 8 | Jarang |
+| 14 | Kolektor Emas | 2× Toko Emas | 10 | 8 | Jarang |
+| 15 | Nasabah | 2× Bank | 10 | 8 | Jarang |
+| 16 | Anak-anak | 1,5× Es Krim, Toko Mainan, Game Center, Toko Elektronik | 37 | 30 | Sering |
+| 17 | Si Lapar | 2× Pizzeria, Ramen Bar, Sushi Bar | 37 | 30 | Sering |
+| 18 | Anak Nongkrong | 3× Kedai Kopi, 2× Game Center | 25 | 20 | Jarang |
+| 19 | Sosialita | 2× Toko Bunga, Toko Buku | 25 | 20 | Jarang |
+| 20 | Si Buru-buru | 2× untuk **3 toko pertama** di lintasan | 25 | 20 | Jarang |
+| 21 | Kolektor | 2× semua toko **Lv3** | 15 | 12 | Jarang |
+| 22 | Turis | 1× (<5 petak) · 1,25× (5–7) · 1,5× (8–10) · 2× (≥11) | 12 | 10 | Jarang |
+| 23 | Turis Lokal | 2× semua toko yang masih **Lv1** | 12 | 10 | Jarang |
+| 24 | Investor | 2× Bank, Toko Emas | 6 | 5 | Langka |
+| 25 | Bisnisman | 2× semua toko kelas premium | 6 | 5 | Langka |
+| 26 | Orang Kaya | 2× semua toko | 6 | 5 | Langka |
+| 27 | Sultan | 3× semua toko | 1 | **0,8** | Legendaris |
 
 Design notes:
 
-- **The 13 shop-lover cards share exactly one frequency (10 each).** That is what makes the family
+- **The 14 shop-lover cards share exactly one frequency (10 each).** That is what makes the family
   composition-neutral: your income shares add up to 1, so the expected bonus is the same for any
   island. Never give one shop a more frequent fan than another.
 - **Turis** rewards filling the plot (it saturates at 11 of 12 cells), **Turis Lokal** rewards the
@@ -275,9 +276,10 @@ A 5-cell arm holds 2 Lv3 + 1 single (a real layout puzzle at tier 2). A 6-cell a
 
 ---
 
-## 5. Shop catalogue — 13 types, every stat
+## 5. Shop catalogue — 14 types, every stat
 
-Seven unlock bands: two shops each, plus Bank on its own at the end.
+Eight unlock bands: two shops each at 0 / 45 / 85 / 155 / 210 / 265, Toko Elektronik alone at 235,
+Bank alone at 305.
 
 | Shop | Class | Tags | Unlock | Seats | Serving 1/2/3 (s) | Capture 1/2/3 | Buy | → Lv2 | Income 1/2/3 | **Effective 1/2/3** |
 |---|---|---|---:|---|---|---|---:|---:|---|---|
@@ -291,6 +293,7 @@ Seven unlock bands: two shops each, plus Bank on its own at the end.
 | Ramen Bar | balanced | food | 155 | 5/8/16 | 10/9/7 | 50 / 89 / 100 % | 650 000 | 1 050 000 | 12k / 17k / 37k | 6.0k / 15.1k / 37.0k |
 | Sushi Bar | premium | food | 210 | 5/8/16 | 12/10/8 | 42 / 80 / 100 % | 800 000 | 1 250 000 | 14k / 20k / 44k | 5.8k / 16.0k / 44.0k |
 | Toko Mainan | balanced | fun | 210 | 5/8/16 | 10/9/7 | 50 / 89 / 100 % | 850 000 | 1 300 000 | 15k / 21k / 46k | 7.5k / 18.7k / 46.0k |
+| Toko Elektronik | balanced | fun | 235 | 5/8/16 | 10/9/7 | 50 / 89 / 100 % | 900 000 | 1 450 000 | 17k / 24.5k / 53k | 8.5k / 21.8k / 53.0k |
 | Game Center | **balanced** | fun | 265 | 5/8/16 | 10/9/7 | 50 / 89 / 100 % | 1 000 000 | 1 600 000 | 18k / 25k / 55k | 9.0k / 22.2k / 55.0k |
 | Toko Emas | premium | luxury | 265 | 5/8/16 | 12/10/8 | 42 / 80 / 100 % | 1 250 000 | 1 950 000 | 22k / 31k / 68k | 9.2k / 24.8k / 68.0k |
 | **Bank** | premium | luxury | 305 | 5/8/16 | **13/11/9** | **38 / 73 / 100 %** | 1 350 000 | 2 100 000 | 20k / 28k / 62k | 7.7k / 20.4k / 62.0k |
@@ -303,7 +306,7 @@ customer. Prices are for Lv1 and Lv2; the merge to Lv3 is free.)*
 | Class | Serving time | Character |
 |---|---|---|
 | **fast** (Minimarket, Kopi, Es Krim) | 8/7/5 s | highest capture, lowest ticket. Safe income. |
-| **balanced** (Barber, Buku, Bunga, Pizza, Ramen, Mainan, **Game**) | 10/9/7 s | middle of everything. |
+| **balanced** (Barber, Buku, Bunga, Pizza, Ramen, Mainan, **Elektronik**, **Game**) | 10/9/7 s | middle of everything. |
 | **premium** (Sushi, Emas, **Bank**) | 12/10/8 s, Bank 13/11/9 s | highest ticket, worst capture until Lv3. |
 
 A premium shop at Lv1 loses ~60 % of its customers, so it is **only worth buying if you can push it
@@ -335,7 +338,7 @@ Tags exist only for the customer cards; they never change income.
 
 | Tag | Shops | Used by |
 |---|---|---|
-| `fun` | Es Krim, Toko Mainan, Game Center | Anak-anak |
+| `fun` | Es Krim, Toko Mainan, Toko Elektronik, Game Center | Anak-anak |
 | `food` | Pizzeria, Ramen Bar, Sushi Bar | Si Lapar |
 | `cafe` | Kedai Kopi | Anak Nongkrong |
 | `retail` | Minimarket, Toko Buku, Toko Bunga | — (flavour only) |
@@ -458,32 +461,36 @@ node scripts/economy-sim.mjs --runs 1 --trace                            # round
 
 | Team | Post skill | Progress | Shops | Types | Merges | Card × | Customers | Served | Total Earned |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| T01 | 1.00 | 93.7 % | 6.9 | 3.4 | 5.1 | 1.091 | 810 | 4 494 | 160 M |
-| T02 | 0.95 | 93.6 % | 7.0 | 3.6 | 5.0 | 1.089 | 803 | 4 477 | 156 M |
-| T03 | 0.89 | 91.7 % | 7.1 | 3.5 | 4.9 | 1.090 | 791 | 4 405 | 150 M |
-| T04 | 0.84 | 90.8 % | 7.3 | 3.7 | 4.7 | 1.088 | 769 | 4 250 | 141 M |
-| T05 | 0.79 | 89.3 % | 7.3 | 4.0 | 4.7 | 1.088 | 746 | 4 091 | 131 M |
-| T06 | 0.73 | 90.0 % | 7.2 | 3.8 | 4.8 | 1.088 | 743 | 4 057 | 130 M |
-| T07 | 0.68 | 88.4 % | 7.5 | 4.1 | 4.5 | 1.087 | 736 | 4 049 | 126 M |
-| T08 | 0.63 | 90.3 % | 7.1 | 4.1 | 4.9 | 1.087 | 729 | 3 953 | 125 M |
-| T09 | 0.57 | 88.3 % | 7.0 | 4.0 | 5.0 | 1.090 | 724 | 3 905 | 126 M |
-| T10 | 0.52 | 91.1 % | 6.7 | 3.9 | 5.3 | 1.091 | 724 | 3 867 | 128 M |
-| T11 | 0.46 | 91.3 % | 6.8 | 3.9 | 5.2 | 1.089 | 720 | 3 862 | 125 M |
-| T12 | 0.41 | 89.3 % | 7.1 | 4.1 | 4.9 | 1.088 | 691 | 3 688 | 113 M |
-| T13 | 0.36 | 87.9 % | 6.9 | 4.0 | 5.1 | 1.089 | 675 | 3 588 | 109 M |
-| T14 | 0.30 | 87.1 % | 7.0 | 4.0 | 5.0 | 1.089 | 654 | 3 455 | 102 M |
-| T15 | 0.25 | 87.3 % | 7.1 | 4.0 | 4.9 | 1.088 | 651 | 3 479 | 100 M |
+| T01 | 1.00 | 95.1 % | 6.5 | 3.4 | 5.5 | 1.092 | 810 | 4 507 | 164 M |
+| T02 | 0.95 | 94.0 % | 6.7 | 3.5 | 5.3 | 1.092 | 803 | 4 521 | 160 M |
+| T03 | 0.89 | 91.9 % | 6.9 | 3.7 | 5.1 | 1.091 | 791 | 4 440 | 153 M |
+| T04 | 0.84 | 91.3 % | 7.1 | 3.8 | 4.9 | 1.090 | 769 | 4 303 | 145 M |
+| T05 | 0.79 | 90.1 % | 7.1 | 3.9 | 4.9 | 1.090 | 746 | 4 138 | 136 M |
+| T06 | 0.73 | 90.9 % | 6.9 | 3.9 | 5.1 | 1.091 | 743 | 4 074 | 135 M |
+| T07 | 0.68 | 89.6 % | 7.0 | 4.0 | 5.0 | 1.090 | 736 | 4 102 | 132 M |
+| T08 | 0.63 | 90.0 % | 6.9 | 4.0 | 5.1 | 1.090 | 729 | 4 031 | 131 M |
+| T09 | 0.57 | 89.2 % | 6.8 | 4.0 | 5.2 | 1.091 | 724 | 3 976 | 130 M |
+| T10 | 0.52 | 89.6 % | 6.8 | 3.9 | 5.2 | 1.092 | 724 | 4 008 | 131 M |
+| T11 | 0.46 | 90.6 % | 6.7 | 3.8 | 5.3 | 1.091 | 720 | 3 948 | 129 M |
+| T12 | 0.41 | 88.1 % | 7.0 | 4.1 | 5.0 | 1.091 | 691 | 3 772 | 116 M |
+| T13 | 0.36 | 87.3 % | 6.8 | 4.0 | 5.2 | 1.092 | 675 | 3 690 | 113 M |
+| T14 | 0.30 | 86.5 % | 7.0 | 4.0 | 5.0 | 1.091 | 654 | 3 554 | 105 M |
+| T15 | 0.25 | 87.0 % | 7.0 | 4.1 | 5.0 | 1.091 | 651 | 3 556 | 104 M |
 
-**average 90.0 % · median 90.0 % · range 87.1 – 93.7 %** → inside the 85–95 % target.
-Total Earned spread: **+59 %** (160 M vs 100 M). Voided customers: **0**.
+**average 90.1 % · median 90.0 % · range 86.5 – 95.1 %** → inside the 85–95 % target.
+Total Earned spread: **+58 %** (164 M vs 104 M). Voided customers: **0**.
 
-- **Card multiplier ≈ 1.089× for every team**, as expected: the deck is shared, so it cannot favour
+Endgame composition, averaged over the 15 teams: **gold 2.0 · game 1.8 · electronics 1.3 · bank 0.9
+· icecream 0.7 · ramen 0.2** — the 14th type earns its place, it is the third pillar of a finished
+island rather than a reskin of Game Center (it is cheaper, has a lower ticket and unlocks earlier).
+
+- **Card multiplier ≈ 1.091× for every team**, as expected: the deck is shared, so it cannot favour
   anyone. It adds ~9 % cash and **does not add progress** — with the deck off the same rules give
-  91.4 % average. Progress is land-bound, so extra cash has nowhere to go.
+  90.0 % average. Progress is land-bound, so extra cash has nowhere to go.
 - **Strong teams concentrate, weak teams scatter.** The four-cell budget pushes everyone toward the
-  same three types; a strong team gets there (T01: 3.4 types, 6.9 shops) while a weak team spreads
-  the same cells over four types as Lv2s (T15: 4.0 types, 7.1 shops) and earns ~37 % less.
-- **Fewer, bigger buildings.** v4 ends with ~7.0 shops instead of 7.8 and ~5.0 merges instead of 4.1:
+  same three types; a strong team gets there (T01: 3.4 types, 6.5 shops) while a weak team spreads
+  the same cells over four types as Lv2s (T15: 4.1 types, 7.0 shops) and earns ~37 % less.
+- **Fewer, bigger buildings.** v4 ends with ~6.9 shops instead of 7.8 and ~5.1 merges instead of 4.1:
   the budget makes “two Lv3” the goal, so teams merge instead of adding a fifth cheap copy.
 
 ### 8.3 Round-by-round (one seed, `--trace`)
@@ -531,17 +538,21 @@ both impossible to miss:
 
 | Check | Value |
 |---|---|
-| Deck size / distinct card types | 900 / 26 |
-| Mean multiplier on a finished island | **1.089×** (1.087–1.091 per team) |
-| Every 60-card window (one round's batch) | 1.063 – 1.124× |
-| Cards that actually hit a target on a finished island | **51.3 %** (was 42.8 % under the v3 rule) |
-| Cards that use the same-class fallback | 48.7 % |
-| Targeted card types that never hit on any of 150 finished islands | 9 of 22 — the lovers of coffee, barber, flower, minimarket, books, pizza and sushi, plus Sosialita and Turis Lokal (a finished island has no Lv1 left) |
+| Deck size / distinct card types | 900 / 27 |
+| Mean multiplier on a finished island | **1.091×** (1.090–1.092 per team) |
+| Every 60-card window (one round's batch) | 1.063 – 1.124× † |
+| Cards that actually hit a target on a finished island | **51.3 %** (was 42.8 % under the v3 rule) † |
+| Cards that use the same-class fallback | 48.7 % † |
+| Targeted card types that never hit on any of 150 finished islands | 9 of 22 — the lovers of coffee, barber, flower, minimarket, books, pizza and sushi, plus Sosialita and Turis Lokal (a finished island has no Lv1 left) † |
+
+† Measured on the 13-shop deck, before Toko Elektronik shipped (§13.6). Its card is one more
+10-card lover, and a finished island carries 1.3 Toko Elektronik on average (§8.2), so the direct-hit
+rate moves up rather than down; the mean multiplier above is re-measured on the current 27-card deck.
 
 The four-cell budget makes the deck land more often, not less: **51.3 %** of the targeted cards hit a
 shop the island actually owns (42.8 % under v3), because a finished island now holds ~4 types instead
 of ~3. The rest resolves through the fallback — a "Pecinta Pizza" on an island of gold/bank/game pays
-1.5× at the best *balanced* shop — which is what keeps the deck's mean stable at 1.089× and the card
+1.5× at the best *balanced* shop — which is what keeps the deck's mean stable at 1.091× and the card
 family composition-neutral (§2.5). Pushing direct hits much higher would need an even tighter budget
 (3 cells → 5 types), and that costs 48 000 of ceiling (§6.1).
 
@@ -690,6 +701,7 @@ Every row is a real simulator run. The failures are the interesting part.
 | v4 test: cell budget 5 | 86.6 % (82.2–89.7), 3.6 types | 5 = 2 + 2 + 1 leaves a weak Lv2 in the fifth cell, so teams finish *lower* than at 4 | rejected — odd budgets waste a cell |
 | v4 test: cell budget 6 | 85.5 % (83.1–88.5), 3.2 types | 6 cells = 3 Lv3 of one type → ceiling 390 000, back to two types | rejected |
 | **v4 final** | **90.0 % (87.1–93.7)** | 3.9 types, 370 000 ceiling unchanged, 0 violations of the budget, 0 voided | — |
+| **v4.1: Toko Elektronik added (14 types, 27 cards)** | **90.1 % (86.5–95.1)**, median 90.0 % | ceiling still 370 000 (the DP optimum is still game ×2 / gold ×2 / bank ×2); the new type lands in 1.3 cells of a finished island and takes a little share from Bank (2.0 → 0.9) | shipped with the first playable build (§13.6) |
 
 Four things that looked right and were wrong:
 
@@ -858,3 +870,25 @@ Why this and not the alternatives (all measured, §6.1 / §11):
 
 The final photo still tells a story **outside the score**: the organizer award *“Pulau Paling Unik”*
 (most distinct types) costs nothing economically because it never touches Total Earned.
+
+### 13.6 The 14th type, Toko Elektronik — ADDED (first playable build)
+
+**Decision: ship a 14th shop type.** It is a *balanced / fun* shop that unlocks at 235 (its own band,
+between Toko Mainan and Game Center) for 900 000, serves 10/9/7 s, and pays 17k / 24.5k / 53k. Its
+effective income (8.5k / 21.8k / 53k) sits between Toko Mainan and Game Center, so it gives the middle
+of the catalogue a third *fun* option without moving the ceiling: the 12-cell optimum is still
+**game ×2 + gold ×2 + bank ×2 = 370 000** (§6.1), verified by the DP in `bestIsland()`.
+
+Why it is safe:
+
+- **The ceiling does not move**, so no price, gate or unlock in §5 needed re-tuning.
+- **The deck stays composition-neutral.** It adds exactly one 10-card lover (*Pecinta Gadget*), the
+  same frequency as every other lover, and it joins the `fun` tag, so *Anak-anak* also covers it.
+- **Measured, not assumed** (§8.2, §11): with 27 cards the 200-run average is 90.1 % (median 90.0 %,
+  range 86.5–95.1 %), and a finished island holds 1.3 Toko Elektronik on average, mostly at the
+  expense of Bank.
+
+**Art note.** The island art pack ships 13 shop families, so the first build renders Toko Elektronik
+with the Game Center sprites plus a cool-blue tint (`PLACEHOLDER_TINT` in `game/assets.ts`) and the
+same shadow. When the dedicated sprites land, drop them in as `shops/lv{n}/electronics_{L,R}.png` and
+`shadows/lv{n}/shadow_electronics_{L,R}.png`, delete the `ART` alias, and nothing else changes.

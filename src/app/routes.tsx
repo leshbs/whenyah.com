@@ -14,6 +14,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <LandingPage /> },
       { path: 'login', element: <LoginPage /> },
+      // Offline sandbox: the whole game runs locally, no Supabase needed.
+      { path: 'play', element: <TycoonPage /> },
       {
         element: <RequireRole allow={['team']} />,
         children: [{ path: 'team', element: <TycoonPage /> }],
