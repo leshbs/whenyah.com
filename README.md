@@ -26,3 +26,35 @@ Versi awal tetap dapat dibuka tanpa Supabase karena halaman memakai seed UI loka
 ## Konten awal
 
 Seed database membuat satu event, 15 tim, 12 pos, 15 ronde, tycoon dengan saldo awal Rp100, serta katalog Kios, Arcade, dan Kafe.
+## Versi main pertama (offline)
+
+Buka **`/play`** (`http://localhost:5173/play` saat `npm run dev`). Halaman ini tidak butuh login maupun
+Supabase: seluruh aturan tycoon berjalan di browser lewat `src/features/tycoon/economy/engine.ts`.
+
+Cara bermain:
+
+1. Pilih toko di panel **Toko** (kiri) — harga dan syarat buka tertulis di barisnya.
+2. Klik petak bata di peta untuk membangun. Petak yang tidak bisa dipakai tidak bereaksi; alasannya
+   tampil di bilah bawah / toast.
+3. Klik bangunan untuk membuka detail: upgrade (butuh pelanggan yang sudah dilayani jenis itu),
+   merge 2 Lv2 jadi Lv3 (gratis), jual (kembali 75 %), atau pindah petak (gratis).
+4. Tombol waktu 0,5× / 1× / 2× mempercepat simulasi. Pelanggan tetap datang 1 per detik.
+
+Aturan inti (v4): 14 jenis toko, maksimal **4 petak per jenis** (Lv1/Lv2 = 1 petak, Lv3 = 2 petak),
+Lv2 terbuka di 50 pelanggan terlayani, Lv3 di 120 pelanggan + merge dua Lv2, kapasitas parkir
+120/180/260, potensi pulau 100 % = Rp 370 000 per pelanggan.
+
+Pixel art ada di `public/assets` (13 keluarga toko × 3 level × 2 sayap, plus karakter pelanggan dan
+tiga ukuran pulau). Toko Elektronik untuk sementara memakai sprite Game Center dengan tint biru
+(`PLACEHOLDER_TINT` di `game/assets.ts`); begitu art-nya jadi, cukup taruh `electronics_{L,R}.png` dan
+hapus alias di `ART`.
+
+Kode:
+
+- `src/features/tycoon/economy/` — `catalog.ts` (14 toko + tier pulau), `deck.ts` (27 kartu pelanggan),
+  `board.ts` (geometri isometrik), `engine.ts` (simulasi).
+- `src/features/tycoon/game/` — `assets.ts` (manifest + offset sprite/shadow hasil ukur),
+  `TycoonScene.ts` (Phaser), `PhaserGame.tsx` (mount).
+- `src/features/tycoon/TycoonPage.tsx` + `src/styles/tycoon.css` — HUD pixel art.
+- `docs/economy-balance.md` — semua angka, simulasi, dan keputusan desain.
+- `node scripts/economy-sim.mjs --runs 200` — menjalankan ulang simulasi ekonomi.
