@@ -1,195 +1,732 @@
-/* Full-screen Tycoon HUD: the island is the page, and only floating controls sit on top.
-   Pixel-art rules throughout: nine-slice frames from a 24px sprite (6px slices),
-   hard edges, no rounded corners, no gradients. */
-.ty {
-  --ink: #101a22;
-  --deep: #16222c;
-  --panel: #223444;
-  --line: #0a1218;
-  --cream: #f3e3c3;
-  --gold: #f6bd60;
-  --rust: #d9664f;
-  --green: #7fc78a;
-  --sky: #8ecae6;
-  --muted: #8ea6b6;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--ink);
-  color: var(--cream);
-  font-family: 'Courier New', ui-monospace, monospace;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+/* Rally Tycoon HUD, skinned with the pixel UI kit in public/assets/UI.
+   One native UI pixel is --u CSS pixels and every surface is a 9-slice PNG, so frames keep
+   their hard navy outline at any size. Keep --u an integer: at 2 a 22px control is 44px,
+   which is also the smallest comfortable touch target.
+
+   PixelMplus12 is the only typeface: it is drawn on a 12px grid (6px per character), so every
+   size here is a multiple of 12 scaled by --u, and `font-synthesis: none` keeps the browser
+   from faking bold that the font does not have. */
+@font-face {
+  font-family: 'PixelMplus12';
+  /* Rally cut: only i j k . , : ; · were redrawn (dot sits closer to the letter, dots and
+     commas are one pixel). Advances and vertical metrics are untouched, so the 6px grid
+     and --cap still apply. */
+  src: url('../assets/fonts/PixelMplus12Rally-Regular.woff') format('woff'),
+    url('../assets/fonts/PixelMplus12Rally-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
-.ty-stage { position: absolute; inset: 0; }
-.ty-stage canvas, .tg-stage canvas { display: block; image-rendering: pixelated; }
-.tg-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ty {
+  --u: 2;
+  --ink: #1e1d39;
+  --cream: #f8f1dc;
+  --gold: #ffd45e;
+  --green: #6cbf5a;
+  --red: #e0575b;
+  --sky: #7fb2c9;
+  --wood-shadow: #7a4841;
+  --paper-muted: #5b6478;
+  --grass: #57944a;
+  /* Pinned to the phone's visual viewport: no page scroll, no rubber band, no lost taps. */
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--cream);
+  font-family: 'PixelMplus12', monospace;
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  /* Distance from the top of a 12px line box to the cap height of the font. */
+  --cap: 1.1px;
+  /* Native scale of the building info panel; integer only, 1 on phones. */
+  --s: 2;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  /* Notch and home-indicator keep-out, so no HUD control ends up under a thumb.
+     Fallback arguments keep the desktop maths identical (env() resolves to 0px). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
 
-/* Every framed surface shares the nine-slice sprite: a 6px ink/teal ring, slate fill. */
-.ty-bar,
-.ty-toast,
-.ty-hint,
-.ty-icon-btn,
-.ty-act,
-.ty-drawer,
-.ty-modal,
-.ty-sheet {
-  border: 6px solid transparent;
-  border-image: var(--panel) 6 fill stretch;
+/* The island handles its own drags and pinches; buttons keep the browser's tap response. */
+.ty-stage { position: absolute; inset: 0; touch-action: none; }
+.ty button, .ty a { touch-action: manipulation; }
+.ty-stage canvas, .tg-stage canvas { display: block; image-rendering: pixelated; touch-action: none; }
+.tg-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The canvas is transparent, so the kit's grass field shows around the island. */
+.ty-stage {
+  background:
+    url('/assets/UI/background/bg_game_480x270.png') center / cover no-repeat,
+    var(--grass);
+  image-rendering: pixelated;
+}
+
+/* --- shared 9-slice plumbing ---------------------------------------------- */
+.ty-bar, .ty-btn, .ty-sq, .ty-paper, .ty-panel, .ty-tab, .ty-toast, .ty-shop, .ty-act {
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
   background: none;
+  border-image-repeat: stretch;
   image-rendering: pixelated;
 }
 
 /* --- top-left: money, served, parking ------------------------------------- */
-.ty-bars { position: absolute; top: 14px; left: 14px; display: grid; gap: 8px; justify-items: start; z-index: 10; }
-.ty-bar { display: flex; align-items: center; gap: 10px; min-width: 176px; padding: 2px 16px 2px 4px; }
-.ty-bar img { width: 30px; height: 30px; image-rendering: pixelated; }
-.ty-bar strong { font-size: 18px; letter-spacing: .04em; }
-.ty-bar--money strong { color: var(--gold); }
-.ty-bar--served strong { color: var(--green); }
-.ty-bar--parking strong { color: var(--sky); }
+.ty-stats {
+  position: absolute; top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left));
+  display: grid; gap: calc(2px*var(--u)); justify-items: start; z-index: 10;
+}
+.ty-stat { position: relative; display: flex; }
+.ty-stat__icon {
+  position: absolute; left: calc(5px*var(--u)); top: calc(4px*var(--u));
+  width: calc(16px*var(--u)); height: calc(16px*var(--u)); image-rendering: pixelated; pointer-events: none;
+}
+.ty-bar {
+  display: flex; align-items: center; min-width: calc(92px*var(--u)); height: calc(24px*var(--u));
+  padding: 0 calc(8px*var(--u)) 0 calc(2px*var(--u));
+  border-width: 0 calc(6px*var(--u)) 0 calc(25px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/stat_bar_icon.png');
+  border-image-slice: 0 6 0 25 fill;
+  border-image-width: 0 calc(6px*var(--u)) 0 calc(25px*var(--u));
+}
+/* globals.css bolds every button; the pixel font ships a single weight. */
+.ty button { font-weight: 400; }
+
+.ty-bar strong { font-size: calc(12px*var(--u)); font-weight: 400; line-height: 1; color: var(--ink); }
 
 /* --- top-right: pause + speed --------------------------------------------- */
-.ty-clock { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 10; }
-.ty-icon-btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 52px; min-width: 52px; padding: 0 8px;
-  font: inherit; color: var(--cream); cursor: pointer;
+.ty-clock {
+  position: absolute; top: calc(10px + var(--safe-top)); right: calc(10px + var(--safe-right));
+  display: flex; gap: calc(2px*var(--u)); align-items: center; z-index: 10;
 }
-.ty-icon-btn img { width: 24px; height: 24px; image-rendering: pixelated; }
-.ty-icon-btn--speed { padding: 0 14px; }
-.ty-icon-btn--speed b { font-size: 16px; min-width: 42px; text-align: left; }
-.ty-icon-btn--speed.is-paused b { color: var(--muted); }
-.ty-icon-btn:hover { filter: brightness(1.15); }
-.ty-icon-btn:active { transform: translateY(1px); }
+.ty-sq {
+  width: calc(24px*var(--u)); height: calc(24px*var(--u)); padding: 0; flex: none;
+  display: grid; place-items: center; cursor: pointer;
+  border-width: calc(6px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/button_wood_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--u));
+}
+.ty-sq img { width: calc(15px*var(--u)); height: calc(15px*var(--u)); image-rendering: pixelated; display: block; }
+.ty-sq:hover { border-image-source: url('/assets/UI/nine_slice/button_wood_hover.png'); }
+.ty-sq:active { border-image-source: url('/assets/UI/nine_slice/button_wood_pressed.png'); transform: translateY(calc(1px*var(--u))); }
+.ty-sq.is-on { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-sq--wide { width: auto; min-width: calc(42px*var(--u)); display: flex; gap: calc(3px*var(--u)); padding: 0 calc(4px*var(--u)); }
+.ty-sq--wide b { font-size: calc(12px*var(--u)); font-weight: 400; line-height: 1; color: var(--cream); text-shadow: calc(1px*var(--u)) calc(1px*var(--u)) 0 var(--wood-shadow); }
+.ty-sq--wide.is-paused b { color: #d8c8b4; }
 
 /* --- bottom-right: Lahan above Shop -------------------------------------- */
-.ty-dock { position: absolute; right: 16px; bottom: 16px; display: grid; gap: 10px; justify-items: end; z-index: 10; }
-.ty-act {
-  display: flex; align-items: center; gap: 10px; padding: 2px 18px 2px 6px;
-  font: inherit; font-size: 15px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--cream); cursor: pointer;
+.ty-dock {
+  position: absolute; right: calc(12px + var(--safe-right)); bottom: calc(12px + var(--safe-bottom));
+  display: grid; gap: calc(2px*var(--u)); justify-items: end; z-index: 10;
 }
-.ty-act img { width: 26px; height: 26px; image-rendering: pixelated; }
-.ty-act:hover { filter: brightness(1.15); }
-.ty-act:active { transform: translateY(1px); }
-.ty-act--shop { flex-direction: column; gap: 0; width: 112px; height: 112px; justify-content: center; padding: 8px; font-size: 19px; }
-.ty-act--shop img { width: 48px; height: 48px; }
+.ty-act {
+  display: flex; align-items: center; gap: calc(3px*var(--u)); padding: calc(2px*var(--u)) calc(4px*var(--u));
+  font: inherit; font-size: calc(12px*var(--u)); line-height: 1.2; color: var(--cream); cursor: pointer;
+  text-shadow: calc(1px*var(--u)) calc(1px*var(--u)) 0 var(--wood-shadow);
+  border-width: calc(6px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/button_wood_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--u));
+}
+.ty-act img { width: calc(20px*var(--u)); height: calc(20px*var(--u)); image-rendering: pixelated; }
+.ty-act:hover { border-image-source: url('/assets/UI/nine_slice/button_wood_hover.png'); }
+.ty-act:active { border-image-source: url('/assets/UI/nine_slice/button_wood_pressed.png'); transform: translateY(calc(1px*var(--u))); }
+.ty-act--shop {
+  flex-direction: column; gap: calc(1px*var(--u)); width: calc(48px*var(--u)); height: calc(48px*var(--u));
+  justify-content: center; padding: 0; font-size: calc(6px*var(--u)); line-height: 1.1; color: var(--ink); text-shadow: none;
+  border-image-source: url('/assets/UI/nine_slice/button_card_normal.png');
+}
+.ty-act--shop img { width: calc(24px*var(--u)); height: calc(24px*var(--u)); }
+.ty-act--shop:hover { border-image-source: url('/assets/UI/nine_slice/button_card_hover.png'); }
+.ty-act--shop:active { border-image-source: url('/assets/UI/nine_slice/button_card_pressed.png'); }
 
 /* --- scrolling feedback --------------------------------------------------- */
-.ty-toasts { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; z-index: 25; }
-.ty-toast { margin: 0; padding: 4px 14px; font-size: 12px; }
-.ty-toast--ok { color: var(--green); }
-.ty-toast--bad { color: #ff9b8c; }
-
-.ty-hint {
-  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100% - 260px));
-  padding: 4px 6px 4px 4px; font-size: 12px; z-index: 22;
+.ty-toasts {
+  position: absolute; top: calc(70px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+  display: grid; gap: calc(2px*var(--u)); justify-items: center; pointer-events: none; z-index: 25;
 }
-.ty-hint img { width: 30px; height: 30px; image-rendering: pixelated; }
-.ty-hint b { color: var(--gold); }
-.ty-hint--merge b { color: var(--sky); }
-.ty-hint button { margin-left: auto; padding: 0; width: 32px; height: 32px; display: grid; place-items: center; background: #2a3d4d; border: 2px solid var(--line); cursor: pointer; }
-.ty-hint button img { width: 14px; height: 14px; }
+.ty-toast {
+  margin: 0; max-width: min(78vw, calc(220px*var(--u))); font-size: calc(6px*var(--u)); line-height: 1.25; color: var(--ink);
+  padding: calc(1px*var(--u)) calc(5px*var(--u)); text-align: center;
+  border-width: calc(4px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/popup_card.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--u));
+}
+.ty-toast--bad { color: #a13136; }
 
-/* --- scrim + right drawer ------------------------------------------------ */
-.ty-veil { position: absolute; inset: 0; background: rgba(6, 12, 17, .58); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 20; }
+/* --- placement / merge hint ----------------------------------------------- */
+.ty-hint {
+  position: absolute; left: 50%; bottom: calc(16px + var(--safe-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: calc(2px*var(--u));
+  max-width: min(calc(260px*var(--u)), calc(100% - calc(60px*var(--u))));
+  padding: calc(2px*var(--u)); font-size: calc(6px*var(--u)); color: var(--ink); z-index: 22;
+  border-width: calc(4px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/popup_card.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--u));
+}
+.ty-hint img { width: calc(16px*var(--u)); height: calc(16px*var(--u)); image-rendering: pixelated; flex: none; }
+.ty-hint span { min-width: 0; line-height: 1.5; }
+.ty-hint b { color: #8a5a1a; }
+.ty-hint--merge b { color: #2f6f86; }
+/* Hints that belong to a selected building sit above the info panel. */
+.ty-hint--merge,
+.ty-hint--move { bottom: calc(152px*var(--s) + var(--safe-bottom)); }
+
+/* --- scrim + right drawer ------------------------------------------------- */
+.ty-veil {
+  position: absolute; inset: 0; background: rgba(30, 29, 57, .55); opacity: 0; pointer-events: none;
+  transition: opacity .2s ease; z-index: 20;
+}
 .ty-veil.is-on { opacity: 1; pointer-events: auto; }
 
 .ty-drawer {
   position: absolute; top: 0; right: 0; bottom: 0; z-index: 30;
-  width: min(392px, 92vw); display: flex; flex-direction: column; padding: 12px;
+  width: min(calc(196px*var(--u)), 94vw); display: flex; flex-direction: column;
+  padding: calc(3px*var(--u)) 0 calc(3px*var(--u)) calc(3px*var(--u));
   transform: translateX(103%); visibility: hidden;
   transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s;
+  border-width: calc(7px*var(--u)) 0 calc(7px*var(--u)) calc(7px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/tab_right.png');
+  border-image-slice: 7 0 7 7 fill;
+  border-image-width: calc(7px*var(--u)) 0 calc(7px*var(--u)) calc(7px*var(--u));
 }
 .ty-drawer.is-on { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-.ty-drawer__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 2px dashed rgba(255, 255, 255, .14); }
-.ty-drawer__head h2 { margin: 0; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; }
-.ty-drawer__head small { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
-.ty-drawer__list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 2px 0; overflow-y: auto; }
+.ty-drawer__head { display: flex; align-items: center; justify-content: space-between; gap: calc(2px*var(--u)); padding: 0 calc(2px*var(--u)) calc(2px*var(--u)) calc(1px*var(--u)); }
+.ty-drawer__head h2 { margin: 0; font-size: calc(12px*var(--u)); line-height: 1.1; color: var(--cream); }
+.ty-drawer__head small { display: block; font-size: calc(6px*var(--u)); line-height: 1.3; color: #e4cdb2; }
+.ty-drawer__list { display: grid; gap: calc(2px*var(--u)); padding: 0 calc(2px*var(--u)) calc(2px*var(--u)) calc(1px*var(--u)); overflow-y: auto; touch-action: pan-y; }
 
-.ty-close { width: 36px; height: 36px; flex: none; padding: 0; display: grid; place-items: center; background: #2a3d4d; border: 2px solid var(--line); cursor: pointer; }
-.ty-close img { width: 14px; height: 14px; image-rendering: pixelated; }
-.ty-close:hover { background: #35505f; }
-
-.ty-shop { display: flex; align-items: center; gap: 8px; padding: 6px; font: inherit; color: var(--cream); text-align: left; background: #1b2a36; border: 2px solid var(--line); cursor: pointer; }
-.ty-shop img { width: 34px; height: 34px; flex: none; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)); }
-.ty-shop__text { display: grid; gap: 2px; min-width: 0; }
-.ty-shop__text strong { font-size: 11px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ty-shop__text small { font-size: 10px; color: var(--muted); }
-.ty-shop:hover { background: #26394a; }
-.ty-shop.is-on { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); background: #2b4152; }
-.ty-shop.is-locked { opacity: .66; }
-.ty-shop.is-full { opacity: .5; }
-.ty-shop__bar { display: block; height: 4px; background: #0d1720; border: 1px solid var(--line); }
-.ty-shop__bar i { display: block; height: 100%; background: var(--sky); }
+.ty-shop {
+  display: flex; align-items: center; gap: calc(2px*var(--u)); padding: calc(2px*var(--u));
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  border-width: calc(6px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/button_card_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--u));
+}
+.ty-shop img { width: calc(18px*var(--u)); height: calc(18px*var(--u)); flex: none; object-fit: contain; image-rendering: pixelated; }
+.ty-shop__text { display: grid; gap: 1px; min-width: 0; }
+.ty-shop__text strong { font-size: calc(6px*var(--u)); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ty-shop__text small { font-size: calc(6px*var(--u)); line-height: 1.2; color: var(--paper-muted); }
+.ty-shop:hover:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_card_hover.png'); }
+.ty-shop:active:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_card_pressed.png'); }
+.ty-shop.is-on { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-shop.is-on:hover { border-image-source: url('/assets/UI/nine_slice/button_orange_hover.png'); }
+.ty-shop.is-locked, .ty-shop.is-full { border-image-source: url('/assets/UI/nine_slice/button_card_disabled.png'); }
+.ty-shop.is-locked .ty-shop__text, .ty-shop.is-full .ty-shop__text { opacity: .55; }
+.ty-shop__bar {
+  display: block; height: calc(6px*var(--u)); border-style: solid; border-color: transparent;
+  border-width: calc(3px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/progress_track.png');
+  border-image-slice: 3 3 3 3 fill;
+  border-image-width: calc(3px*var(--u));
+  border-image-repeat: stretch;
+}
+.ty-shop__bar i {
+  display: block; height: 100%;
+  background: url('/assets/UI/nine_slice/progress_fill_orange.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
 .ty-pips { display: flex; gap: 2px; }
-.ty-pips i { width: 7px; height: 7px; background: #0d1720; border: 1px solid var(--line); }
-.ty-pips i.is-on { background: var(--gold); }
+.ty-pips i { width: calc(4px*var(--u)); height: calc(4px*var(--u)); background: #b9a893; }
+.ty-pips i.is-on { background: #d9822b; }
+
+/* --- close / move square buttons ----------------------------------------- */
+.ty-close, .ty-move {
+  width: calc(22px*var(--u)); height: calc(22px*var(--u)); flex: none; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  border-width: calc(6px*var(--u)); border-style: solid; border-color: transparent; background: none;
+  border-image-source: url('/assets/UI/nine_slice/button_wood_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--u));
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+.ty-close img { width: calc(13px*var(--u)); height: calc(13px*var(--u)); image-rendering: pixelated; }
+.ty-move img { width: calc(16px*var(--u)); height: calc(16px*var(--u)); image-rendering: pixelated; }
+.ty-close:hover, .ty-move:hover { border-image-source: url('/assets/UI/nine_slice/button_wood_hover.png'); }
+.ty-close:active, .ty-move:active { border-image-source: url('/assets/UI/nine_slice/button_wood_pressed.png'); transform: translateY(calc(1px*var(--u))); }
+.ty-move.is-on { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-move.is-on:hover { border-image-source: url('/assets/UI/nine_slice/button_orange_hover.png'); }
+.ty-close--paper { border-image-source: url('/assets/UI/nine_slice/button_card_normal.png'); }
+.ty-close--paper:hover { border-image-source: url('/assets/UI/nine_slice/button_card_hover.png'); }
+.ty-note--move { margin: 0 0 calc(2px*var(--u)); color: var(--gold); }
+.ty-note--move b { color: var(--cream); }
 
 /* --- centred Lahan modal ------------------------------------------------- */
 .ty-modal {
-  position: absolute; left: 50%; top: 50%; z-index: 40; width: min(430px, 90vw); padding: 12px 14px 14px;
+  position: absolute; left: 50%; top: 50%; z-index: 40; width: min(calc(240px*var(--u)), 92vw);
+  padding: calc(3px*var(--u)) calc(4px*var(--u)) calc(4px*var(--u));
   transform: translate(-50%, -46%) scale(.97); opacity: 0; pointer-events: none;
   transition: opacity .18s ease, transform .18s ease;
+  border-width: calc(7px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/popup_wood.png');
+  border-image-slice: 7 7 7 7 fill;
+  border-image-width: calc(7px*var(--u));
 }
 .ty-modal.is-on { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
-.ty-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.ty-modal__title { display: flex; align-items: center; gap: 10px; }
-.ty-modal__title img { width: 28px; height: 28px; image-rendering: pixelated; }
-.ty-modal__title h2 { margin: 0; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; }
-.ty-plot p { margin: 10px 0 6px; font-size: 12px; }
-.ty-plot p.ty-note { margin: 6px 0 10px; }
+.ty-modal__head { display: flex; align-items: center; justify-content: space-between; gap: calc(2px*var(--u)); }
+.ty-modal__title { display: flex; align-items: center; gap: calc(2px*var(--u)); }
+.ty-modal__title img { width: calc(18px*var(--u)); height: calc(18px*var(--u)); image-rendering: pixelated; }
+.ty-modal__title h2 { margin: 0; font-size: calc(12px*var(--u)); line-height: 1.1; color: var(--cream); }
+.ty-plot p { margin: calc(2px*var(--u)) 0 0; font-size: calc(6px*var(--u)); line-height: 1.6; color: var(--cream); }
+.ty-plot p.ty-note { margin: calc(1px*var(--u)) 0 calc(2px*var(--u)); color: #f0d8bc; }
 
-/* --- bottom sheet with the selected building ----------------------------- */
-.ty-sheet {
-  position: absolute; left: 50%; bottom: 0; z-index: 15; width: min(760px, 97vw); padding: 10px 14px 14px;
-  transform: translate(-50%, 104%); visibility: hidden;
+/* --- bottom info panel for the selected building --------------------------
+   Rebuilt from the v2 spec: a 352x140 tab_down panel pinned to the bottom edge. Every child
+   is placed in native panel pixels times --s, and text is anchored by its cap height (--cap)
+   so the labels land where the reference puts them. --s stays an integer so the 9-slices and
+   the type both keep their hard pixel edges. */
+.ty-info {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
+  display: flex; justify-content: center; pointer-events: none;
+  /* The move button hangs 42px past the panel. Whenever the window is too narrow to centre
+     the panel and keep that overhang on screen (needs 440px*s), the panel slides left by
+     exactly the deficit instead of spilling the button out of view. */
+  padding-right: max(0px, calc(440px*var(--s) - 100vw));
+  transform-origin: center bottom;
+}
+.ty-info__panel {
+  position: relative; flex: none; pointer-events: auto;
+  width: calc(352px*var(--s)); height: calc(140px*var(--s));
+  transform: translateY(104%); visibility: hidden;
   transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s;
-  max-height: 76dvh; overflow-y: auto;
 }
-.ty-sheet.is-on { transform: translate(-50%, 0); visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-.ty-card__head { display: flex; align-items: center; gap: 10px; }
-.ty-card__art { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); }
-.ty-card__title { min-width: 0; flex: 1; }
-.ty-card__title h2 { margin: 0; font-size: 16px; letter-spacing: .06em; }
-.ty-card__title p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
-.ty-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
-.ty-facts > div { padding: 4px 6px; background: #1b2a36; border: 2px solid var(--line); }
-.ty-facts dt { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.ty-facts dd { margin: 2px 0 0; font-size: 13px; }
-.ty-card__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ty-card__actions .ty-note { flex: 1; }
+.ty-info.is-on .ty-info__panel {
+  transform: none; visibility: visible;
+  transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+}
 
-.ty-cta {
-  flex: 1; min-width: 170px; padding: 9px 12px;
-  font: inherit; font-size: 13px; color: var(--ink); background: var(--gold);
-  border: 2px solid var(--line); box-shadow: 3px 3px 0 rgba(0, 0, 0, .45); cursor: pointer;
+/* Frames are painted by a pseudo element, so children of a 9-sliced box can still use its
+   outer top-left corner as (0,0) instead of the inside of the border. */
+.ty-info__panel::before,
+.ty-info__portrait::before,
+.ty-info__notes::before,
+.ty-info__sell::before,
+.ty-info__up::before,
+.ty-info__upslot::before,
+.ty-info__track::before,
+.ty-info__stats::before,
+.ty-info__close::before,
+.ty-info__move::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-sizing: border-box; border-style: solid; border-color: transparent;
+  border-image-repeat: stretch; image-rendering: pixelated;
 }
-.ty-cta:hover:not(:disabled) { transform: translate(1px, 1px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); }
-.ty-cta:disabled { background: #38505f; color: #7c93a2; cursor: not-allowed; box-shadow: none; }
-.ty-cta.is-on { background: var(--sky); }
-.ty-cta--ghost { flex: 0 0 auto; min-width: 0; background: transparent; color: var(--rust); border-color: var(--rust); box-shadow: none; }
-.ty-note { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.ty-info__panel::before {
+  border-width: calc(7px*var(--s)) calc(7px*var(--s)) 0 calc(7px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/tab_down.png');
+  border-image-slice: 7 7 0 7 fill;
+  border-image-width: calc(7px*var(--s)) calc(7px*var(--s)) 0 calc(7px*var(--s));
+}
+
+/* The drag handle only exists on the phone sheet. */
+.ty-info__grip { display: none; }
+
+/* name + level badge */
+.ty-info__head {
+  position: absolute; left: calc(10px*var(--s)); top: calc((10px - var(--cap))*var(--s));
+  display: flex; align-items: flex-start; gap: calc(6px*var(--s));
+}
+.ty-info__name {
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--wood-shadow);
+}
+.ty-info__badge {
+  margin-top: calc(-3px*var(--s)); height: calc(15px*var(--s)); box-sizing: border-box;
+  display: flex; align-items: center; padding: 0 calc(4px*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(13px*var(--s)); white-space: nowrap;
+  color: var(--ink); background: #f5a62d;
+  border: calc(1px*var(--s)) solid var(--ink);
+  box-shadow: inset 0 calc(1px*var(--s)) 0 #ffd45e, inset 0 calc(-1px*var(--s)) 0 #c4701c;
+}
+
+/* portrait slot */
+.ty-info__portrait {
+  position: absolute; left: calc(8px*var(--s)); top: calc(22px*var(--s));
+  width: calc(68px*var(--s)); height: calc(84px*var(--s));
+}
+.ty-info__portrait::before {
+  z-index: 0;
+  border-width: calc(4px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/slot_normal.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--s));
+}
+/* Isometric grass behind the shop. The kit tile is one 64x32 diamond whose bottom vertex
+   sits at the tile centre, so shifting the pattern by half a tile puts that vertex on the
+   ground line where the sprite stands - the diamonds then line up with the building. */
+.ty-info__portrait::after {
+  content: ''; position: absolute; inset: calc(4px*var(--s)); z-index: 1; pointer-events: none;
+  background-image: url('/assets/UI/background/bg_grass_tile_64x32.png');
+  background-repeat: repeat;
+  /* Tile size comes from the sprite scale (one world cell), set inline per building. */
+  background-size: calc(var(--gw, 32)*1px*var(--s)) calc(var(--gh, 16)*1px*var(--s));
+  background-position: calc(var(--gx, 14)*1px*var(--s)) calc(var(--gy, 54)*1px*var(--s));
+  image-rendering: pixelated;
+}
+.ty-info__sprite {
+  /* Size, offset, background-size and background-position come from the measured crop. */
+  position: absolute; z-index: 2;
+  background-repeat: no-repeat; image-rendering: pixelated;
+}
+
+/* three-line shop notes */
+.ty-info__notes {
+  position: absolute; left: calc(80px*var(--s)); top: calc(22px*var(--s));
+  width: calc(90px*var(--s)); height: calc(84px*var(--s)); margin: 0;
+}
+.ty-info__notes::before {
+  border-width: calc(4px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/popup_card.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--s));
+}
+.ty-info__note { position: absolute; left: calc(5px*var(--s)); width: calc(79px*var(--s)); }
+.ty-info__note dt {
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); color: #4a5775;
+}
+.ty-info__note dd {
+  margin: 0; font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); color: var(--ink);
+  white-space: nowrap;
+}
+.ty-info__unit { color: inherit; }
+.ty-info__rule {
+  position: absolute; left: calc(5px*var(--s)); width: calc(79px*var(--s));
+  height: calc(1px*var(--s)); background: #9fadc3;
+}
+
+/* sell */
+.ty-info__sell {
+  position: absolute; left: calc(8px*var(--s)); top: calc(112px*var(--s));
+  width: calc(162px*var(--s)); height: calc(24px*var(--s));
+  padding: 0; border: 0; background: none; cursor: pointer;
+}
+.ty-info__sell::before {
+  border-width: calc(6px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/button_red_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--s));
+}
+.ty-info__sell span {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 #a63a4a;
+}
+.ty-info__sell:hover::before { border-image-source: url('/assets/UI/nine_slice/button_red_hover.png'); }
+.ty-info__sell:active::before { border-image-source: url('/assets/UI/nine_slice/button_red_pressed.png'); }
+.ty-info__sell:active { transform: translateY(calc(1px*var(--s))); }
+
+/* upgrade / merge block: green while it can be pressed, orange when the shop is at Lv3 */
+.ty-info__up {
+  position: absolute; left: calc(174px*var(--s)); top: calc(8px*var(--s));
+  width: calc(170px*var(--s)); height: calc(46px*var(--s));
+  padding: 0; border: 0; background: none; text-align: left;
+  cursor: pointer; touch-action: manipulation;
+}
+.ty-info__up:disabled { cursor: default; }
+.ty-info__up::before {
+  border-width: calc(6px*var(--s));
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/button_green_normal.png');
+}
+.ty-info__up.is-locked::before,
+.ty-info__up.is-poor::before {
+  border-image-source: url('/assets/UI/nine_slice/button_green_disabled.png');
+}
+.ty-info__up.is-max::before {
+  border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png');
+}
+.ty-info__up.is-merge:hover::before,
+.ty-info__up.is-ready:hover::before { border-image-source: url('/assets/UI/nine_slice/button_green_hover.png'); }
+.ty-info__up.is-merge:active::before,
+.ty-info__up.is-ready:active::before { border-image-source: url('/assets/UI/nine_slice/button_green_pressed.png'); }
+.ty-info__up.is-armed::before { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-info__up.is-armed:hover::before { border-image-source: url('/assets/UI/nine_slice/button_orange_hover.png'); }
+.ty-info__up.is-armed:active::before { border-image-source: url('/assets/UI/nine_slice/button_orange_pressed.png'); }
+.ty-info__up.is-ready:active .ty-info__uptitle,
+.ty-info__up.is-ready:active .ty-info__cost { transform: translate(calc(1px*var(--s)), calc(1px*var(--s))); }
+
+.ty-info__upslot {
+  position: absolute; left: calc(6px*var(--s)); top: calc(10px*var(--s));
+  width: calc(26px*var(--s)); height: calc(26px*var(--s));
+}
+.ty-info__upslot::before {
+  border-width: calc(4px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/slot_normal.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--s));
+}
+.ty-info__upicon {
+  position: absolute; left: calc(5px*var(--s)); top: calc(5px*var(--s));
+  width: calc(16px*var(--s)); height: calc(16px*var(--s)); image-rendering: pixelated;
+}
+.ty-info__up.is-max .ty-info__upicon { top: calc(7px*var(--s)); }
+
+.ty-info__uptitle {
+  position: absolute; left: calc(38px*var(--s)); top: calc((7px - var(--cap))*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 #6e6159;
+}
+.ty-info__up.is-ready .ty-info__uptitle { color: #fff; text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 #3d8a3f; }
+.ty-info__up.is-max .ty-info__uptitle { color: var(--ink); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 #ffd45e; }
+.ty-info__up.is-armed .ty-info__uptitle { color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 #c4701c; }
+.ty-info__cost {
+  position: absolute; left: calc(38px*var(--s)); top: calc((20px - var(--cap))*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: #ffd45e; text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--ink);
+}
+.ty-info__up.is-poor .ty-info__cost { color: #ff9a9a; }
+.ty-info__up.is-max .ty-info__cost { color: var(--ink); text-shadow: none; }
+.ty-info__up.is-armed .ty-info__cost { color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--ink); }
+
+.ty-info__segs {
+  position: absolute; left: calc(38px*var(--s)); top: calc(34px*var(--s));
+  display: flex; gap: calc(3px*var(--s));
+}
+.ty-info__seg {
+  width: calc(34px*var(--s)); height: calc(6px*var(--s)); box-sizing: border-box;
+  border: calc(1px*var(--s)) solid var(--ink);
+  background: #2d5a36; box-shadow: inset 0 calc(1px*var(--s)) 0 #1f3f27;
+}
+.ty-info__seg.is-on { background: #f8f1dc; box-shadow: inset 0 calc(1px*var(--s)) 0 #fffdf5, inset 0 calc(-1px*var(--s)) 0 #d9c9a8; }
+.ty-info__up.is-locked .ty-info__seg,
+.ty-info__up.is-poor .ty-info__seg { background: #7c6f68; box-shadow: inset 0 calc(1px*var(--s)) 0 #5f544e; }
+.ty-info__up.is-locked .ty-info__seg.is-on,
+.ty-info__up.is-poor .ty-info__seg.is-on { background: #d4cbc4; box-shadow: inset 0 calc(1px*var(--s)) 0 #ebe3dc, inset 0 calc(-1px*var(--s)) 0 #9a8d85; }
+.ty-info__up.is-max .ty-info__seg.is-on { background: #ffd45e; box-shadow: inset 0 calc(1px*var(--s)) 0 #fff2a8, inset 0 calc(-1px*var(--s)) 0 #c4701c; }
+
+/* requirement row + progress */
+.ty-info__req {
+  position: absolute; left: calc(174px*var(--s)); top: calc((58px - var(--cap))*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--wood-shadow);
+}
+.ty-info__count {
+  position: absolute; right: calc(8px*var(--s)); top: calc((58px - var(--cap))*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: #e8c170; text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--wood-shadow);
+}
+.ty-info__done {
+  position: absolute; left: calc(329px*var(--s)); top: calc(56px*var(--s));
+  width: calc(15px*var(--s)); height: calc(12px*var(--s)); image-rendering: pixelated;
+}
+.ty-info__track {
+  position: absolute; left: calc(174px*var(--s)); top: calc(69px*var(--s));
+  width: calc(170px*var(--s)); height: calc(9px*var(--s));
+}
+.ty-info__track::before {
+  border-width: calc(3px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/progress_track.png');
+  border-image-slice: 3 3 3 3 fill;
+  border-image-width: calc(3px*var(--s));
+}
+.ty-info__fill {
+  position: absolute; left: calc(1px*var(--s)); top: calc(1px*var(--s));
+  height: calc(7px*var(--s)); box-sizing: border-box;
+  border-style: solid; border-color: transparent; border-image-repeat: stretch;
+  border-width: calc(3px*var(--s)); border-image-width: calc(3px*var(--s));
+  border-image-slice: 3 3 3 3 fill;
+  border-image-source: url('/assets/UI/nine_slice/progress_fill_orange.png');
+  image-rendering: pixelated;
+}
+.ty-info__fill.is-done { border-image-source: url('/assets/UI/nine_slice/progress_fill_green.png'); }
+
+/* now -> next stats */
+.ty-info__stats {
+  position: absolute; left: calc(174px*var(--s)); top: calc(82px*var(--s));
+  width: calc(170px*var(--s)); height: calc(54px*var(--s));
+}
+.ty-info__stats::before {
+  border-width: calc(4px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/popup_card.png');
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: calc(4px*var(--s));
+}
+.ty-info__stat { position: absolute; left: 0; right: 0; height: calc(16px*var(--s)); }
+.ty-info__stat img {
+  position: absolute; left: calc(4px*var(--s)); top: 0;
+  width: calc(16px*var(--s)); height: calc(16px*var(--s)); image-rendering: pixelated;
+}
+.ty-info__statline {
+  position: absolute; left: calc(24px*var(--s)); top: calc((4px - var(--cap))*var(--s));
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s)); white-space: nowrap;
+  color: var(--ink);
+}
+.ty-info__statline .ty-info__arrow { margin: 0 calc(4px*var(--s)); color: #3a4668; }
+.ty-info__statline .ty-info__next { color: #3d8a3f; }
+
+/* floating close + move, they overhang the panel like the reference */
+.ty-info__close {
+  position: absolute; left: calc(336px*var(--s)); top: calc(-12px*var(--s));
+  width: calc(22px*var(--s)); height: calc(22px*var(--s));
+  padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
+}
+.ty-info__close::before {
+  border-width: calc(6px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/button_red_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--s));
+}
+.ty-info__close:hover::before { border-image-source: url('/assets/UI/nine_slice/button_red_hover.png'); }
+.ty-info__close:active::before { border-image-source: url('/assets/UI/nine_slice/button_red_pressed.png'); }
+.ty-info__close:active img { transform: translate(calc(1px*var(--s)), calc(1px*var(--s))); }
+.ty-info__close img {
+  position: absolute; left: calc(4px*var(--s)); top: calc(3px*var(--s));
+  width: calc(15px*var(--s)); height: calc(15px*var(--s)); image-rendering: pixelated;
+}
+.ty-info__move {
+  position: absolute; left: calc(358px*var(--s)); top: calc(12px*var(--s));
+  width: calc(36px*var(--s)); height: calc(36px*var(--s));
+  padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
+}
+.ty-info__move::before {
+  border-width: calc(6px*var(--s));
+  border-image-source: url('/assets/UI/nine_slice/button_wood_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--s));
+}
+.ty-info__move:hover::before { border-image-source: url('/assets/UI/nine_slice/button_wood_hover.png'); }
+.ty-info__move.is-on::before { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-info__move img {
+  position: absolute; left: calc(4px*var(--s)); top: calc(4px*var(--s));
+  /* The kit draws this icon at 28px, matching the 36px button minus its 4px inset. */
+  width: calc(28px*var(--s)); height: calc(28px*var(--s)); image-rendering: pixelated;
+}
+.ty-info__movelabel {
+  position: absolute; left: calc(358px*var(--s)); top: calc((50px - var(--cap))*var(--s));
+  width: calc(36px*var(--s)); text-align: center;
+  font-size: calc(12px*var(--s)); line-height: calc(12px*var(--s));
+  color: var(--cream); text-shadow: calc(1px*var(--s)) calc(1px*var(--s)) 0 var(--ink);
+}
+
+/* --- buttons -------------------------------------------------------------- */
+.ty-btn {
+  flex: 1 1 auto; min-width: calc(70px*var(--u)); min-height: calc(18px*var(--u));
+  padding: calc(2px*var(--u)) calc(4px*var(--u));
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(2px*var(--u));
+  font: inherit; font-size: calc(6px*var(--u)); line-height: 1.3; text-align: center;
+  color: var(--cream); cursor: pointer;
+  text-shadow: calc(1px*var(--u)) calc(1px*var(--u)) 0 var(--wood-shadow);
+  border-width: calc(6px*var(--u));
+  border-image-source: url('/assets/UI/nine_slice/button_wood_normal.png');
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: calc(6px*var(--u));
+}
+.ty-btn:active:not(:disabled) { transform: translateY(calc(1px*var(--u))); }
+.ty-btn--wood:hover:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_wood_hover.png'); }
+.ty-btn--wood:active:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_wood_pressed.png'); }
+.ty-btn--wood:disabled { border-image-source: url('/assets/UI/nine_slice/button_wood_disabled.png'); }
+.ty-btn--green { border-image-source: url('/assets/UI/nine_slice/button_green_normal.png'); }
+.ty-btn--green:hover:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_green_hover.png'); }
+.ty-btn--green:active:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_green_pressed.png'); }
+.ty-btn--green:disabled { border-image-source: url('/assets/UI/nine_slice/button_green_disabled.png'); }
+.ty-btn--orange { border-image-source: url('/assets/UI/nine_slice/button_orange_normal.png'); }
+.ty-btn--orange:hover:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_orange_hover.png'); }
+.ty-btn--orange:active:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_orange_pressed.png'); }
+.ty-btn--orange:disabled { border-image-source: url('/assets/UI/nine_slice/button_orange_disabled.png'); }
+.ty-btn--red { border-image-source: url('/assets/UI/nine_slice/button_red_normal.png'); }
+.ty-btn--red:hover:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_red_hover.png'); }
+.ty-btn--red:active:not(:disabled) { border-image-source: url('/assets/UI/nine_slice/button_red_pressed.png'); }
+.ty-btn--red:disabled { border-image-source: url('/assets/UI/nine_slice/button_red_disabled.png'); }
+.ty-btn--green, .ty-btn--orange { color: var(--ink); text-shadow: none; }
+.ty-btn:disabled { cursor: default; opacity: .9; }
+.ty-btn--green:disabled, .ty-btn--orange:disabled { color: #6d6572; }
+.ty-btn--wood:disabled { color: #f0e3d0; }
+.ty-note { margin: 0; color: #f0d8bc; font-size: calc(6px*var(--u)); line-height: 1.6; }
 
 @media (max-width: 620px) {
-  .ty-bar { min-width: 148px; }
-  .ty-bar strong { font-size: 15px; }
-  .ty-act--shop { width: 92px; height: 92px; font-size: 16px; }
-  .ty-act--shop img { width: 40px; height: 40px; }
-  .ty-hint { left: 12px; right: 12px; top: 172px; bottom: auto; transform: none; max-width: none; }
-  .ty-drawer__list { grid-template-columns: 1fr; }
-  .ty-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ty-card__art { width: 44px; height: 44px; }
+  .ty-drawer { width: min(calc(200px*var(--u)), 100vw); }
+  .ty-hint {
+    left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
+    top: calc(132px + var(--safe-top)); bottom: auto; transform: none; max-width: none;
+  }
+  /* One native pixel per CSS pixel: the 352px panel (plus the overhanging move button)
+     still fits a portrait phone without clipping. */
+  .ty { --s: 1; }
 }
 
+/* Landscape phones: the island still needs room between the HUD corners. */
 @media (max-height: 520px) {
-  .ty-bars { gap: 4px; }
-  .ty-bar { padding: 0 12px 0 2px; }
-  .ty-bar img { width: 22px; height: 22px; }
-  .ty-bar strong { font-size: 13px; }
-  .ty-act--shop { width: 78px; height: 78px; }
-  .ty-act--shop img { width: 32px; height: 32px; }
+  .ty-stats { gap: calc(1px*var(--u)); }
+  .ty-toasts { top: calc(56px + var(--safe-top)); }
+}
+
+/* Fingers: the kit's 22px control is already 44px at --u 2, so only the body grows. */
+@media (pointer: coarse) {
+  .ty-btn { min-height: calc(22px*var(--u)); }
+  .ty-shop { padding: calc(3px*var(--u)); }
+}
+
+/* The merge button stays lit while it waits for the partner Lv2. */
+.ty-btn--orange.is-on { border-image-source: url('/assets/UI/nine_slice/button_orange_pressed.png'); }
+
+/* --------------------------------------------------------------------------
+   Phones: the info menu is a bottom sheet - full screen width, exactly as tall as
+   its content, slid up from the bottom edge and draggable (pull down to dismiss).
+   Only the placement of the four cards changes; every card keeps its own
+   internal geometry, so the desktop menu is untouched.
+   -------------------------------------------------------------------------- */
+@media (max-width: 620px) {
+  .ty-info {
+    display: block; padding-right: 0; touch-action: none;
+  }
+
+  .ty-info__panel {
+    /* Content ends at 288 native units; 8 more of padding keeps it off the screen edge. */
+    width: 100%; height: calc(296px*var(--s));
+    touch-action: none; will-change: transform;
+    transition: transform .3s cubic-bezier(.22, .9, .26, 1), height .26s cubic-bezier(.22, .9, .26, 1),
+      visibility 0s linear .3s;
+  }
+  .ty-info.is-on .ty-info__panel {
+    transition: transform .34s cubic-bezier(.22, .9, .26, 1), height .26s cubic-bezier(.22, .9, .26, 1),
+      visibility 0s;
+  }
+  /* While a finger is on the sheet it has to follow the pointer exactly. */
+  .ty-info.is-on .ty-info__panel.is-dragging { transition: none; }
+
+  .ty-info__grip {
+    display: block; position: absolute; left: 50%; top: calc(4px*var(--s));
+    width: calc(28px*var(--s)); height: calc(3px*var(--s)); margin-left: calc(-14px*var(--s));
+    border-radius: calc(2px*var(--s)); background: rgba(30, 29, 57, .3);
+  }
+
+  .ty-info__head { left: calc(10px*var(--s)); right: calc(32px*var(--s)); top: calc((13px - var(--cap))*var(--s)); }
+  .ty-info__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .ty-info__close { left: auto; right: calc(6px*var(--s)); top: calc(6px*var(--s)); }
+
+  .ty-info__portrait { left: calc(8px*var(--s)); top: calc(30px*var(--s)); }
+  .ty-info__notes { left: calc(84px*var(--s)); right: calc(8px*var(--s)); top: calc(30px*var(--s)); width: auto; }
+  .ty-info__note { right: calc(5px*var(--s)); width: auto; }
+  .ty-info__rule { right: calc(5px*var(--s)); width: auto; }
+
+  .ty-info__up { left: calc(8px*var(--s)); right: calc(8px*var(--s)); top: calc(118px*var(--s)); width: auto; }
+  .ty-info__cost { left: auto; right: calc(8px*var(--s)); }
+
+  .ty-info__req { left: calc(8px*var(--s)); top: calc((170px - var(--cap))*var(--s)); }
+  .ty-info__count { left: auto; right: calc(8px*var(--s)); top: calc((170px - var(--cap))*var(--s)); }
+  .ty-info__done { left: auto; right: calc(8px*var(--s)); top: calc(168px*var(--s)); }
+  .ty-info__track { left: calc(8px*var(--s)); right: calc(8px*var(--s)); top: calc(184px*var(--s)); width: auto; }
+
+  .ty-info__stats { left: calc(8px*var(--s)); right: calc(8px*var(--s)); top: calc(196px*var(--s)); width: auto; }
+
+  .ty-info__sell { left: calc(8px*var(--s)); right: calc(52px*var(--s)); top: calc(256px*var(--s)); width: auto; }
+  .ty-info__move { left: auto; right: calc(8px*var(--s)); top: calc(252px*var(--s)); }
+  .ty-info__movelabel { display: none; }
 }

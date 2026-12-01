@@ -40,12 +40,29 @@ Cara bermain — layar hanya berisi pulau tycoon dan beberapa tombol:
    Petak yang tidak bisa dipakai menjelaskan alasannya lewat toast/hint.
 3. Tombol **Lahan** (di atas Shop) menjelaskan tier pulau dan syarat upgrade-nya.
 4. Klik bangunan untuk panel info dari bawah: upgrade (butuh pelanggan terlayani jenis itu), merge
-   2 Lv2 jadi Lv3 (gratis), jual (kembali 75 %), atau pindah petak (gratis). Panel ini hanya
-   tertutup lewat tombol X-nya.
+   2 Lv2 jadi Lv3 (gratis), jual (kembali 75 %), atau pindah lewat tombol panah di kiri tombol X.
+   Merge hanya menerima dua Lv2 sejenis yang berdiri bersebelahan di sayap yang sama: Lv3 hasil
+   merge selalu menempati tepat dua petak yang tadi dipakai kedua Lv2 itu, tidak pernah melompat
+   ke petak kosong lain. Kalau belum bersebelahan, geser dulu salah satunya dengan tombol Pindah.
+   Peta lalu masuk mode pindah: petak tujuan yang sah menyala hijau, dan ketukan yang ditolak
+   menjelaskan alasannya. Lv3 (satu persegi 1x2 petak) hanya bertukar utuh dengan Lv3 lain,
+   sedangkan Lv1/2 hanya bertukar dengan Lv3 yang menempel di ujung strip 1x3 yang sama sehingga
+   urutan [toko][Lv3][Lv3] menjadi [Lv3][Lv3][toko]. Tukar tempat selalu gratis, dan "kanan"
+   selalu diukur dari sudut pandang pemain - di sayap kiri pun begitu. Panel ini hanya tertutup
+   lewat tombol X-nya.
+5. Kamera: **geser** peta untuk mengangkat pandangan, **cubit dua jari** (atau roda tetikus) untuk
+   zoom 0,85×–4× dari ukuran pas layar. Ketuk tetap berarti memilih/membangun; geseran lebih dari
+   9 px atau tekanan lebih dari 0,55 detik dianggap geser, bukan ketuk. Kamera tidak bisa
+   dipindah sampai pulau hilang dari layar, dan zoom otomatis menyesuaikan lagi saat layar berubah
+   ukuran (URL bar ponsel, rotasi) kecuali pemain sudah mengatur zoom sendiri.
 
 Aturan inti (v4): 14 jenis toko, maksimal **4 petak per jenis** (Lv1/Lv2 = 1 petak, Lv3 = 2 petak),
-Lv2 terbuka di 50 pelanggan terlayani, Lv3 di 120 pelanggan + merge dua Lv2, kapasitas parkir
+Lv2 terbuka di 50 pelanggan terlayani, Lv3 di 120 pelanggan + merge dua Lv2 bersebelahan, kapasitas parkir
 120/180/260, potensi pulau 100 % = Rp 370 000 per pelanggan.
+
+Untuk ponsel: viewport `viewport-fit=cover` dan `maximum-scale=1` (cubitan milik peta, bukan halaman),
+kanvas `touch-action: none`, kontrol HUD menghindari notch lewat `env(safe-area-inset-*)`, dan tata
+letak ringkas dipakai saat tinggi layar ≤ 520 px (ponsel landscape).
 
 Pixel art ada di `public/assets` (13 keluarga toko × 3 level × 2 sayap, plus karakter pelanggan dan
 tiga ukuran pulau). Toko Elektronik untuk sementara memakai sprite Game Center dengan tint biru

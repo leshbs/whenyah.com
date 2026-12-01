@@ -29,6 +29,10 @@ export type Building = {
   arm: ArmId
   /** First cell the building stands on. A Lv3 covers `slot` and `slot + 1`. */
   slot: number
+  /** Money this building has brought in so far (kept across upgrades and moves). */
+  earned?: number
+  /** Customers this building has served itself, not the whole type. */
+  served?: number
 }
 
 export type WalkState = 'walking' | 'inside'
@@ -95,6 +99,8 @@ export type Snapshot = {
   cellsTotal: number
   selectedId: string | null
   mergeFrom: string | null
+  /** Building armed for relocation; the canvas then treats taps as destinations. */
+  moveFrom: string | null
   nextCards: { id: string; name: string; tint: number }[]
   lastIncome: { id: number; amount: number; x: number; y: number }[]
   toasts: Toast[]

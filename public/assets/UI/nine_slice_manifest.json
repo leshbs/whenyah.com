@@ -1,0 +1,587 @@
+{
+ "popup_wood": {
+  "file": "nine_slice/popup_wood.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   7,
+   7,
+   7,
+   7
+  ],
+  "mode": "9slice",
+  "note": "Popup / window, wood frame with inset field"
+ },
+ "popup_card": {
+  "file": "nine_slice/popup_card.png",
+  "size": [
+   12,
+   12
+  ],
+  "slice": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "mode": "9slice",
+  "note": "Light card popup / tooltip / info card"
+ },
+ "tab_left": {
+  "file": "nine_slice/tab_left.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   7,
+   7,
+   7,
+   0
+  ],
+  "mode": "9slice",
+  "note": "Docked to LEFT screen edge (no left border)"
+ },
+ "tab_right": {
+  "file": "nine_slice/tab_right.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   7,
+   0,
+   7,
+   7
+  ],
+  "mode": "9slice",
+  "note": "Docked to RIGHT screen edge (no right border)"
+ },
+ "tab_down": {
+  "file": "nine_slice/tab_down.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   7,
+   7,
+   0,
+   7
+  ],
+  "mode": "9slice",
+  "note": "Docked to BOTTOM screen edge (no bottom border)"
+ },
+ "tab_up": {
+  "file": "nine_slice/tab_up.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   0,
+   7,
+   7,
+   7
+  ],
+  "mode": "9slice",
+  "note": "Docked to TOP screen edge (no top border)"
+ },
+ "tab_header_active": {
+  "file": "nine_slice/tab_header_active.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   5,
+   5,
+   0,
+   5
+  ],
+  "mode": "9slice",
+  "note": "Active header tab (merges into the panel below)"
+ },
+ "tab_header_inactive": {
+  "file": "nine_slice/tab_header_inactive.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   5,
+   5,
+   5,
+   5
+  ],
+  "mode": "9slice",
+  "note": "Inactive header tab"
+ },
+ "stat_bar": {
+  "file": "nine_slice/stat_bar.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   5,
+   5,
+   5,
+   5
+  ],
+  "mode": "9slice",
+  "note": "HUD stat bar (money/customers/...) wood frame + cream field"
+ },
+ "stat_bar_icon": {
+  "file": "nine_slice/stat_bar_icon.png",
+  "size": [
+   48,
+   24
+  ],
+  "slice": [
+   0,
+   6,
+   0,
+   25
+  ],
+  "mode": "h3",
+  "note": "HUD stat bar with icon socket. FIXED height 24px, stretch horizontally only. Put a 16x16 icon centred at x=12,y=12"
+ },
+ "progress_track": {
+  "file": "nine_slice/progress_track.png",
+  "size": [
+   8,
+   8
+  ],
+  "slice": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "mode": "9slice",
+  "note": "Progress bar track"
+ },
+ "progress_fill_orange": {
+  "file": "nine_slice/progress_fill_orange.png",
+  "size": [
+   8,
+   8
+  ],
+  "slice": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "mode": "9slice",
+  "note": "Progress fill, size it inside the track with 1px padding"
+ },
+ "progress_fill_green": {
+  "file": "nine_slice/progress_fill_green.png",
+  "size": [
+   8,
+   8
+  ],
+  "slice": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "mode": "9slice",
+  "note": "Progress fill, size it inside the track with 1px padding"
+ },
+ "progress_fill_blue": {
+  "file": "nine_slice/progress_fill_blue.png",
+  "size": [
+   8,
+   8
+  ],
+  "slice": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "mode": "9slice",
+  "note": "Progress fill, size it inside the track with 1px padding"
+ },
+ "progress_fill_red": {
+  "file": "nine_slice/progress_fill_red.png",
+  "size": [
+   8,
+   8
+  ],
+  "slice": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "mode": "9slice",
+  "note": "Progress fill, size it inside the track with 1px padding"
+ },
+ "button_orange_normal": {
+  "file": "nine_slice/button_orange_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Button"
+ },
+ "button_orange_hover": {
+  "file": "nine_slice/button_orange_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_orange_pressed": {
+  "file": "nine_slice/button_orange_pressed.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Shift label 1px down"
+ },
+ "button_orange_disabled": {
+  "file": "nine_slice/button_orange_disabled.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_green_normal": {
+  "file": "nine_slice/button_green_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Button"
+ },
+ "button_green_hover": {
+  "file": "nine_slice/button_green_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_green_pressed": {
+  "file": "nine_slice/button_green_pressed.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Shift label 1px down"
+ },
+ "button_green_disabled": {
+  "file": "nine_slice/button_green_disabled.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_red_normal": {
+  "file": "nine_slice/button_red_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Button"
+ },
+ "button_red_hover": {
+  "file": "nine_slice/button_red_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_red_pressed": {
+  "file": "nine_slice/button_red_pressed.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Shift label 1px down"
+ },
+ "button_red_disabled": {
+  "file": "nine_slice/button_red_disabled.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_wood_normal": {
+  "file": "nine_slice/button_wood_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Button"
+ },
+ "button_wood_hover": {
+  "file": "nine_slice/button_wood_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_wood_pressed": {
+  "file": "nine_slice/button_wood_pressed.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Shift label 1px down"
+ },
+ "button_wood_disabled": {
+  "file": "nine_slice/button_wood_disabled.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_card_normal": {
+  "file": "nine_slice/button_card_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Button"
+ },
+ "button_card_hover": {
+  "file": "nine_slice/button_card_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "button_card_pressed": {
+  "file": "nine_slice/button_card_pressed.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": "Shift label 1px down"
+ },
+ "button_card_disabled": {
+  "file": "nine_slice/button_card_disabled.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "mode": "9slice",
+  "note": ""
+ },
+ "slot_normal": {
+  "file": "nine_slice/slot_normal.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "mode": "9slice",
+  "note": "List item / inventory slot"
+ },
+ "slot_hover": {
+  "file": "nine_slice/slot_hover.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "mode": "9slice",
+  "note": "List item / inventory slot"
+ },
+ "slot_selected": {
+  "file": "nine_slice/slot_selected.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "mode": "9slice",
+  "note": "List item / inventory slot"
+ },
+ "slot_locked": {
+  "file": "nine_slice/slot_locked.png",
+  "size": [
+   16,
+   16
+  ],
+  "slice": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "mode": "9slice",
+  "note": "List item / inventory slot"
+ }
+}

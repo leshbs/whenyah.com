@@ -28,6 +28,15 @@ export const actions = {
   sell(id: string) {
     return engine.sell(id)
   },
+  startMove(id: string) {
+    return engine.startMove(id)
+  },
+  cancelMove() {
+    engine.cancelMove()
+  },
+  moveTo(arm: ArmId, slot: number) {
+    return engine.moveTo({ arm, slot })
+  },
   upgradePlot() {
     return engine.upgradePlot()
   },

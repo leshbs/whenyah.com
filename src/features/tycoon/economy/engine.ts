@@ -10,7 +10,17 @@ import {
   cellsOf,
   effectiveAt,
 } from './catalog'
-import { basePoint, canPlace, cellsUsedBy, mergeCheck, occupiedCells, walkingPath, type Waypoint } from './board'
+import {
+  basePoint,
+  canPlace,
+  cellsUsedBy,
+  mergeCheck,
+  occupiedCells,
+  planMove,
+  walkingPath,
+  type CellRef,
+  type Waypoint,
+} from './board'
 import type {
   ArmId,
   Building,
@@ -48,6 +58,8 @@ export class Engine {
 
   selectedId: string | null = null
   mergeFrom: string | null = null
+  /** Building waiting for a destination tap; the sheet shows the move button while it is set. */
+  moveFrom: string | null = null
 
   revision = 0
 
@@ -185,6 +197,12 @@ export class Engine {
     this.money += amount
     this.served += 1
     this.typeServed.set(building.type, (this.typeServed.get(building.type) ?? 0) + 1)
+    // Per-building tallies feed the info card: money earned and customers served here.
+    this.buildings = this.buildings.map((entry) =>
+      entry.id === building.id
+        ? { ...entry, earned: (entry.earned ?? 0) + amount, served: (entry.served ?? 0) + 1 }
+        : entry,
+    )
     this.seatsInside.set(building.id, Math.max(0, (this.seatsInside.get(building.id) ?? 1) - 1))
 
     const base = basePoint(building, this.armCells)
@@ -236,7 +254,10 @@ export class Engine {
     const check = canPlace(this.buildings, type, arm, slot, 1, this.armCells)
     if (!check.ok) return this.fail(placementMessage(check.reason))
     this.money -= shop.buy
-    this.buildings = [...this.buildings, { id: `b${this.nextId++}`, type, level: 1, arm, slot }]
+    this.buildings = [
+      ...this.buildings,
+      { id: `b${this.nextId++}`, type, level: 1, arm, slot, earned: 0, served: 0 },
+    ]
     return this.ok(`${shop.name} dibangun`)
   }
 
@@ -274,17 +295,28 @@ export class Engine {
     const from = this.buildings.find((entry) => entry.id === this.mergeFrom)
     const target = this.buildings.find((entry) => entry.id === id)
     if (!from || !target) return this.fail('Pilih dua Lv2 yang sama')
-    const check = mergeCheck(this.buildings, from, target, this.armCells)
+    const check = mergeCheck(from, target)
     if (!check.ok) return this.fail(placementMessage(check.reason))
     const shop = SHOP_BY_ID[from.type]
+    const earned = (from.earned ?? 0) + (target.earned ?? 0)
+    const served = (from.served ?? 0) + (target.served ?? 0)
     this.buildings = this.buildings.filter((entry) => entry.id !== from.id && entry.id !== target.id)
     this.buildings = [
       ...this.buildings,
-      { id: `b${this.nextId++}`, type: from.type, level: 3, arm: check.arm, slot: check.slot },
+      {
+        id: `b${this.nextId++}`,
+        type: from.type,
+        level: 3,
+        arm: check.arm,
+        slot: check.slot,
+        earned,
+        served,
+      },
     ]
     this.seatsInside.delete(from.id)
     this.seatsInside.delete(target.id)
     this.mergeFrom = null
+    if (this.moveFrom === from.id || this.moveFrom === target.id) this.moveFrom = null
     this.touch()
     return this.ok(`${shop.name} Lv3 - merge selesai`)
   }
@@ -300,6 +332,7 @@ export class Engine {
     this.seatsInside.delete(id)
     if (this.selectedId === id) this.selectedId = null
     if (this.mergeFrom === id) this.mergeFrom = null
+    if (this.moveFrom === id) this.moveFrom = null
     this.touch()
     return this.ok(`${shop.name} dijual`)
   }
@@ -325,7 +358,41 @@ export class Engine {
 
   select(id: string | null) {
     this.selectedId = id
+    // Closing the sheet also drops a half-finished move: no hidden mode without its button.
+    if (!id) this.moveFrom = null
     this.emit()
+  }
+
+  startMove(id: string): boolean {
+    const building = this.buildings.find((entry) => entry.id === id)
+    if (!building) return this.fail('Bangunan tidak ditemukan')
+    this.moveFrom = this.moveFrom === id ? null : id
+    this.mergeFrom = null
+    this.selectedId = id
+    this.emit()
+    return true
+  }
+
+  cancelMove() {
+    this.moveFrom = null
+    this.emit()
+  }
+
+  /** Tap on a destination cell while a building is armed for moving. */
+  moveTo(cell: CellRef): boolean {
+    const id = this.moveFrom
+    if (!id) return this.fail('Pilih bangunan yang mau dipindah')
+    const plan = planMove(this.buildings, id, cell, this.armCells)
+    if (!plan.ok) return this.fail(placementMessage(plan.reason))
+    const spots = new Map(plan.updates.map((update) => [update.id, update]))
+    this.buildings = this.buildings.map((entry) => {
+      const spot = spots.get(entry.id)
+      return spot ? { ...entry, arm: spot.arm, slot: spot.slot } : entry
+    })
+    this.moveFrom = null
+    this.selectedId = id
+    this.touch()
+    return this.ok('Bangunan dipindah')
   }
 
   cellsUsed() {
@@ -428,6 +495,7 @@ export class Engine {
       cellsTotal: plot.armCells * 2,
       selectedId: this.selectedId,
       mergeFrom: this.mergeFrom,
+      moveFrom: this.moveFrom,
       nextCards: this.nextCards(),
       lastIncome: this.popups.map((popup) => ({ id: popup.id, amount: popup.amount, x: popup.x, y: popup.y })),
       toasts: this.toasts.map((toast) => ({ ...toast })),
@@ -449,12 +517,20 @@ export function placementMessage(reason: string): string {
       return 'Petak sudah terisi'
     case 'budget':
       return 'Batas 4 petak per jenis toko'
-    case 'merge-needs-pair':
-      return 'Tidak ada 2 petak berurutan untuk Lv3'
+    case 'merge-needs-adjacent':
+      return 'Dua Lv2 harus bersebelahan - geser salah satunya lewat tombol Pindah'
     case 'merge-needs-two':
       return 'Merge harus dua toko sejenis'
     case 'merge-needs-level2':
       return 'Merge hanya untuk dua Lv2'
+    case 'missing':
+      return 'Bangunan tidak ditemukan'
+    case 'move-self':
+      return 'Bangunan itu sudah di situ'
+    case 'move-apart':
+      return 'Toko hanya bisa menukar tempat dengan Lv3 yang bersebelahan'
+    case 'move-block':
+      return 'Sebelah kanan petak itu bagian Lv3 lain'
     default:
       return 'Tidak bisa'
   }

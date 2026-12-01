@@ -162,3 +162,5 @@ credentials.local.csv
 # Local scratch: probe scripts, harnesses and build temp dirs
 .tmp/
 .tmp-build/
+.tmp-*
+%SystemDrive%/
